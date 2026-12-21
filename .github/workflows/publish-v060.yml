@@ -1,0 +1,146 @@
+name: Publish RNA-TR-Scout v0.6.0
+on:
+  push:
+    branches:
+      - release/v0.6.0
+permissions:
+  contents: write
+concurrency:
+  group: publish-rnatr-0-6-0
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.repository == 'Ryo-Miyamo/RNA-TR-Scout' && github.event.created && github.ref == 'refs/heads/release/v0.6.0'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Publish the verified main commit and check all five release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          python3 -I -B - <<'RELEASE'
+          #!/usr/bin/env python3
+          """Publish the pinned RNA-TR-Scout v0.6.0 commit, annotated tag and verified GitHub assets."""
+          import datetime, json, gzip, hashlib, os, sys, subprocess, tempfile, shutil, tarfile
+          from pathlib import Path
+
+          REPO = "Ryo-Miyamo/RNA-TR-Scout"
+          TAG = "v0.6.0"
+          TITLE = "RNA-TR-Scout v0.6.0"
+          COMMIT = "2875f85ee4c4dfa6514fb8a9bc66684272ddcc87"
+          TREE = "4fd1ce520ab50194b3b7c23d93d1345c4293d447"
+          API = "repos/" + REPO
+          ROOT = "RNA-TR-Scout-v0.6.0"
+          CAT = "54a24e4b60d920c8fec16b2df37b47e40407de42b949b18dc6233e97d85f2fef"
+          os.environ.update(GH_HOST="github.com", GH_PROMPT_DISABLED="1", GIT_TERMINAL_PROMPT="0", GH_NO_UPDATE_NOTIFIER="1")
+
+          def check(ok, msg):
+              if not ok:
+                  raise SystemExit("STOP - " + msg)
+
+          def run(*args, payload=None):
+              return subprocess.check_output(args, input=payload).strip()
+
+          def api(path, data=None, method="GET"):
+              args = ["gh", "api", "--method", method, API + path]
+              if data is None:
+                  return json.loads(run(*args))
+              return json.loads(run(*args, "--input", "-", payload=json.dumps(data).encode()))
+
+          def gh_release(*args):
+              return run("gh", "release", *args, "--repo", REPO)
+
+          def digest(p):
+              return hashlib.sha256(p.read_bytes()).hexdigest()
+
+          def tags():
+              return [r for r in api("/git/matching-refs/tags/" + TAG) if r["ref"] == "refs/tags/" + TAG]
+
+          def releases():
+              return [r for r in api("/releases?per_page=100") if r["tag_name"] == TAG]
+
+          def build(work, src):
+              source = work / (ROOT + "-source.tar.gz")
+              contents = subprocess.check_output(["git","-C",str(src),"archive","--format=tar","--prefix="+ROOT+"/",COMMIT])
+              source.write_bytes(gzip.compress(contents, compresslevel=9, mtime=0))
+              with tarfile.open(source) as archive:
+                  check(archive.extractfile(ROOT + "/CITATION.cff").read() == (src/"CITATION.cff").read_bytes(), "source archive check failed")
+              guide = work / (ROOT + "-guide.html")
+              fields = work / (ROOT + "-fields.tsv")
+              shutil.copyfile(src/"docs/outputs/guide.html",guide)
+              shutil.copyfile(src/"docs/outputs/fields.tsv",fields)
+              check(CAT in (src/"config/resources/standard_v0.1.1/validated_profile.json").read_text(), "unexpected catalog")
+              return source,guide,fields
+
+          def publish(work):
+              print("Checking the repository and pinned source...", flush=True)
+              check(api("")["full_name"] == REPO, "unexpected repository")
+              check(api("/git/commits/"+COMMIT)["tree"]["sha"] == TREE, "unexpected remote source tree")
+              existing = releases()
+              check(len(existing) <= 1,"multiple releases for the same tag")
+              src=work/"checkout"
+              run("git","clone","--quiet","--depth=1","--no-tags","--single-branch","--branch","main","https://github.com/"+REPO+".git",str(src))
+              check(run("git","-C",str(src),"rev-parse","HEAD").decode()==COMMIT,"main has moved. Check the target before publishing.")
+              check(run("git","-C",str(src),"rev-parse","HEAD^{tree}").decode()==TREE,"unverified source")
+              files = list(build(work,src))
+              notes = (src/"docs/release/RELEASE_NOTES_v0.6.0.md").read_text().strip()
+              notes += "\n\n## Release files\n\nDownload the HTML guide for offline search or the TSV dictionary for analysis. The source archive is a snapshot for verification. The setup script requires a Git checkout.\n\n```bash\ngit clone --branch v0.6.0 https://github.com/"+REPO+".git\n```\n\nCommit `"+COMMIT+"`. See `SHA256SUMS.txt` and the release binding for file checksums."
+              print("Checking the annotated tag...", flush=True)
+              ref=tags()
+              if not ref:
+                  check(not existing,"release exists without a tag")
+                  check(api("/branches/main")["commit"]["sha"]==COMMIT,"main has moved")
+                  author=("github-actions[bot]","41898282+github-actions[bot]@users.noreply.github.com") if os.getenv("GITHUB_ACTIONS")=="true" else ("Ryosuke Miyamoto","178717984+Ryo-Miyamo@users.noreply.github.com")
+                  now=datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+                  obj=api("/git/tags",dict(tag=TAG,message=TITLE,object=COMMIT,type="commit",tagger={"name":author[0],"email":author[1],"date":now}),"POST")
+                  api("/git/refs",dict(ref="refs/tags/"+TAG,sha=obj["sha"]),"POST")
+                  ref=tags()
+              check(len(ref)==1 and ref[0]["object"]["type"]=="tag","unexpected tag reference")
+              tag=api("/git/tags/"+ref[0]["object"]["sha"])
+              check(tag["object"]["sha"]==COMMIT and tag["tag"]==TAG and tag["object"]["type"]=="commit","different release tag target")
+              print("Tag verified", tag["sha"],flush=True)
+              binding=work/(ROOT+"-release-binding.json")
+              binding.write_text(json.dumps(dict(repository=REPO,version="0.6.0",tag=TAG,tag_object=tag["sha"],commit=COMMIT,tree=TREE,standard_catalog_sha256=CAT,asset_sha256={p.name:digest(p) for p in files}),indent=2,sort_keys=True)+"\n")
+              files.append(binding)
+              sums=work/"SHA256SUMS.txt"
+              sums.write_text("".join(digest(p)+"  "+p.name+"\n" for p in files))
+              files.append(sums)
+              if not existing:
+                  print("Creating a draft for asset checks...",flush=True)
+                  r=api("/releases",dict(tag_name=TAG,target_commitish=COMMIT,name=TITLE,body=notes,draft=True,prerelease=False),"POST")
+              else:
+                  r=existing[0]
+              path="/releases/"+str(r["id"])
+              check(r["name"]==TITLE and not r["prerelease"] and r["body"].replace("\r\n","\n").strip()==notes,"unexpected release metadata")
+              expected={p.name:digest(p) for p in files}
+              assets={a["name"]:a for a in api(path+"/assets")}
+              check(set(assets)<=set(expected),"unexpected existing assets")
+              for p in files:
+                  if p.name not in assets:
+                      check(r["draft"],"published release lacks expected assets")
+                      print("Uploading",p.name,flush=True)
+                      gh_release("upload",TAG,str(p))
+              assets={a["name"]:a for a in api(path+"/assets")}
+              check(set(assets)==set(expected),"asset names differ")
+              for name,a in assets.items():
+                  check(a["state"]=="uploaded","incomplete asset "+name)
+                  data=subprocess.check_output(["gh","api","-H","Accept: application/octet-stream",API+"/releases/assets/"+str(a["id"])])
+                  check(hashlib.sha256(data).hexdigest()==expected[name],"asset digest mismatch for "+name)
+                  print("Verified",name,expected[name],flush=True)
+              check(tags()[0]["object"]["sha"]==tag["sha"],"tag changed")
+              if r["draft"]:
+                  api(path,dict(draft=False,prerelease=False,make_latest="true"),"PATCH")
+              result=api("/releases/tags/"+TAG)
+              check(result["id"]==r["id"] and not result["draft"] and not result["prerelease"],"release not public")
+              print("PUBLISHED",result["html_url"],flush=True)
+
+          if __name__=="__main__":
+              for tool in ("gh","git"):
+                  check(shutil.which(tool),"install "+tool+" first")
+              try:
+                  with tempfile.TemporaryDirectory(prefix="rnatr-v060-") as dest:
+                      publish(Path(dest))
+              except subprocess.CalledProcessError as err:
+                  sys.exit("STOP - a command failed ("+str(err.returncode)+"). Check the message above. No existing release assets were overwritten.")
+          RELEASE
