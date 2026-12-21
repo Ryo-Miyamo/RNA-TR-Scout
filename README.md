@@ -1,80 +1,61 @@
 # RNA-TR-Scout
 
-RNA-TR-Scout is a tool for detecting and characterizing **tandem-repeat sequences observed in long-read RNA sequencing data**.
+**RNA repeat analysis software for long-read RNA sequencing (RNA-seq).** RNA-TR-Scout measures tandem repeats in individual Oxford Nanopore cDNA reads, screens for candidate repeat expansions and links repeat counts to splice junctions on the same read.
 
-It is designed to help researchers find which repeat loci are represented in individual long RNA reads, estimate repeat length and motif structure when possible, and retain the read-level evidence needed for downstream biological analysis.
+[Install](#install) · [Run an analysis](#run-an-analysis) · [Example results](#example-results) · [Output guide](docs/outputs/Quickstart.md) · [Full validation](docs/release/VALIDATION_v0.6.0.md) · [Cite](#cite-rna-tr-scout)
 
-The currently tested setup is:
+## What can I study?
 
-- Oxford Nanopore cDNA long-read RNA sequencing
-- GRCh38 / GENCODE v50
-- Linux x86-64
+| Research question | Where to start |
+|---|---|
+| How many consecutive copies of a motif does each read contain? | [Repeat measurements](docs/outputs/general.md) use the sequences on both sides of the repeat to locate its boundaries. |
+| Which disease-associated repeats can I measure in my sample? | [Disease panel](docs/outputs/disease.md) covers 80 STRchive intervals and distinguishes point estimates, lower bounds and cases requiring review. |
+| What if the repeat is missing from the catalog? | [Direct FASTQ screening](docs/outputs/multi.md) finds long, uninterrupted repeat tracts even in unmapped reads. Their genomic origin remains unassigned. |
+| Which splice junctions occur on reads with a given repeat count? | [Optional splice analysis](extras/splice/README.md) pairs measurements with upstream and downstream junctions for the disease panel. |
 
-**Read your results** · [Quick start](docs/outputs/Quickstart.md) · [Worked examples](docs/outputs/README.md) · [All 53 tables](docs/outputs/index.md) · [Searchable guide](docs/outputs/guide.html)
+## Example results
 
-Download `docs/outputs/guide.html` and open it locally to search the column definitions offline. For programmatic use, see [fields.tsv](docs/outputs/fields.tsv).
+**Explore the [80-interval results table](docs/release/ENCSR307SHM_v0.6.0_panel.tsv) without installing the software.** These examples come from the public [ENCODE human brain RNA dataset ENCSR307SHM](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE340067).
 
-**v0.6.0** · [Full-run validation](docs/release/VALIDATION_v0.6.0.md) · [80-interval results](docs/release/ENCSR307SHM_rc6_panel.tsv) · [Optional splice analysis](extras/splice/README.md)
+| Gene | Motif in transcript | Reads with a candidate | With a numerical count | With technical support | With a qualifying count and splice junction |
+|---|---|---:|---:|---:|---:|
+| HTT | CAG | 17 | 10 | 9 | 4 |
+| ATXN2 | CAG | 82 | 43 | 23 | 18 |
+| DMPK | CTG | 121 | 40 | 34 | 22 |
 
-See the [validation notes](docs/RC6_results.md), [catalog priority and competition](docs/RC6.md), [cross-catalog evaluation](docs/RC5.md), [uniform repeat measurement](docs/RC4.md) and the [RC3 validation background](docs/RC3.md). Use the [RC2 workflow](docs/RC2.md) for a new run with `--with-report`, or add a report to an existing, complete core run. Both output modes retain read-level measurements, projections and alignment records for later analysis. See the [read linkage guide](docs/retention.md).
+For **HTT**, four of the nine supported measurements were point estimates and five were lower bounds. Only point estimates can enter the splice analysis. The four qualifying reads each had at least one downstream junction. These observations describe this library and do not establish a DNA genotype or a clinical diagnosis.
 
-- `rnatr-scout measure-and-report` measures a single sample shard from matching core outputs and reads. It performs flank-based measurements, multi-segment checks and a separate FASTQ screen.
-- `rnatr-scout scan-raw` screens four-line FASTQ reads without assigning genomic loci.
-- [Output guide](docs/outputs/README.md)
+[Version 0.6.0](https://github.com/Ryo-Miyamo/RNA-TR-Scout/releases/tag/v0.6.0) processed **5,312,696 reads in 73 min 43 s** from an existing splice-aware BAM and its original FASTQ. This included candidate generation, compact reporting and optional splice analysis. Mapping time was excluded. See [performance, comparison with RC6 and limitations](docs/release/VALIDATION_v0.6.0.md).
 
-## What RNA-TR-Scout does
+## Install
 
-At a high level, RNA-TR-Scout:
+The tested setup uses **Linux x86-64**, Git, Python 3, Mamba or Conda, and network access for the initial resource download. The standard workflow uses GRCh38, GENCODE v50 and a compact catalog derived from TRExplorer and STRchive.
 
-1. maps ONT-cDNA reads to the genome, or accepts a suitable existing RNA-seq BAM;
-2. identifies reads that overlap known or candidate tandem-repeat regions;
-3. projects the repeat locus onto the original read sequence;
-4. searches the read for repeat motifs and repeat structure; and
-5. produces read-level tables that can be used for downstream analysis.
-
-The software keeps the original RNA-read evidence so that repeat length, motif structure, interruptions, mapping ambiguity, and incomplete observations can be examined downstream.
-
-## Quick start
-
-The current installation method uses a Git source checkout and an isolated mamba/conda environment.
-
-From the repository root:
+Clone the release with Git. The setup script checks the checkout, creates an isolated environment and installs or verifies the reference and catalog files.
 
 ```bash
-python scripts/rnatr_setup_source_checkout_v0.1.1.py
+git clone --branch v0.6.0 https://github.com/Ryo-Miyamo/RNA-TR-Scout.git
+cd RNA-TR-Scout
+python3 scripts/rnatr_setup_source_checkout_v0.1.1.py
 ```
 
-The setup downloads and verifies the standard GENCODE resources and the compact RNA-TR-Scout repeat catalog automatically when they are not already available locally.
-
-The setup creates the default environment at:
-
-```text
-~/.local/share/rnatr-scout/envs/source-checkout-v0.1
-```
-
-Activate it before running RNA-TR-Scout:
+Activate the environment with Mamba or replace `mamba` with `conda` below.
 
 ```bash
 mamba activate ~/.local/share/rnatr-scout/envs/source-checkout-v0.1
-```
-
-or use `conda activate` if you use conda.
-
-Check that the required reference and repeat-catalog resources are ready:
-
-```bash
 rnatr-scout resources-status
-```
-
-You can also inspect the detected CPU, RAM, temporary-directory, and free-space state:
-
-```bash
 rnatr-scout system-info
 ```
 
+For libraries of several million reads, plan for fast local SSD storage and substantial space for intermediate files. The [full run](docs/release/VALIDATION_v0.6.0.md#time-memory-and-disk-space) used a 24-logical-CPU machine with 123 GiB of RAM and reached a sampled workspace size of 171.32 GiB. Allow extra space for inputs, references and mapping. See the [user guide](docs/USER_GUIDE.md) for resource planning and troubleshooting.
+
+## Run an analysis
+
+Use a private data directory outside the checkout. Replace the sample names and paths below with your own. Choose **one** input mode and a new output directory for each run.
+
 ### Start from FASTQ
 
-Run the analysis from a private data directory outside the Git checkout. Use a new output directory for each sample. The examples below request the compact report, which retains the read-level measurement, projection and alignment tables.
+RNA-TR-Scout maps the reads with splice-aware minimap2 before measuring repeats.
 
 ```bash
 rnatr-scout run \
@@ -84,124 +65,69 @@ rnatr-scout run \
   --output-dir rnatr_SAMPLE01
 ```
 
-Open `rnatr_SAMPLE01/report/locus_summary.tsv` first. For a core-only run, omit both `--with-report` and `--output-mode compact`.
+### Start from an existing BAM and the original FASTQ
 
-RNA-TR-Scout will map the reads with the tested ONT-cDNA splice-aware mapping workflow and then perform repeat analysis. Core shard/concurrency values are selected automatically from the input scale and detected resources unless you provide explicit advanced overrides.
-
-### Alternative input from an existing BAM
+Use a compatible, coordinate-sorted, splice-aware genome alignment. The FASTQ supplies the original sequence for repeat measurement. The files must contain the same reads with matching identifiers. If the mapping history is uncertain, start from FASTQ.
 
 ```bash
 rnatr-scout run \
-  --fastq sample.fastq.gz \
   --bam sample.sorted.bam \
+  --fastq sample.fastq.gz \
   --sample-id SAMPLE01 \
   --with-report --output-mode compact \
   --output-dir rnatr_SAMPLE01
 ```
 
-Do not treat `--bam` as accepting an arbitrary BAM. The intended input is a **genome-aligned long-read RNA-seq BAM produced with splice-aware mapping to a compatible reference**. The original FASTQ is also required, and BAM/FASTQ read identifiers must correspond to the same reads.
+### Read the results
 
-If you are unsure how an existing BAM was produced, starting from FASTQ and letting RNA-TR-Scout perform the mapping is the safer option.
+Open **`rnatr_SAMPLE01/report/locus_summary.tsv`** first. General and disease-specific measurements can describe the same read. Summarize each metric separately.
 
-### Mapping only
+| File in `report/` | What to look for |
+|---|---|
+| `locus_summary.tsv` | Read counts, supported point estimates and lower bounds by interval and measurement method. |
+| `disease_panel.tsv` | All 80 intervals, including those requiring manual assessment or lacking an eligible candidate. |
+| `supported_repeats.tsv.gz` | General measurements with technical support. Use `disease_measurements.tsv.gz` for disease-specific calls. |
+| `long_repeats.tsv` | [Long candidates](docs/outputs/long.md), including those still under review. Check the evidence behind the displayed count. |
+| `review_candidates.tsv.gz` | Reasons for review. Some rows are inspection copies of supported observations. |
+| `additional_repeats.tsv.gz` | Exact FASTQ tracts without a matching displayed run in the long-repeat list. |
+
+**Count uninterrupted copies.** Eight CAG copies followed by one CAA and another eight CAG copies yield a longest CAG run of eight at two positions. A tie triggers review. A lower bound gives the minimum observed count. A missing value (`.`) cannot establish a normal repeat length or absence of expression.
+
+[Worked examples](docs/outputs/README.md) · [All 53 table definitions](docs/outputs/index.md) · [Column dictionary](docs/outputs/fields.tsv) · [Download the searchable offline guide](https://github.com/Ryo-Miyamo/RNA-TR-Scout/releases/download/v0.6.0/RNA-TR-Scout-v0.6.0-guide.html)
+
+### Link repeats to splice junctions
+
+From the repository root, replace the paths below with the completed report and a new output directory. Keep the report's `QC.json` and `read_links/` intact.
 
 ```bash
-rnatr-scout map \
-  --fastq sample.fastq.gz \
-  --output-bam sample.sorted.bam \
-  --sample-id SAMPLE01
+python3 -I -B extras/splice/report_cli.py \
+  --input /path/to/rnatr_SAMPLE01/report \
+  --out /path/to/splice_results --jobs 6
 ```
 
-## Disk space, CPU, and memory planning
+Open `splice_results/review.html` locally. The [splice guide](docs/outputs/splice.md) explains how to interpret exon skipping and junctions absent from the annotation. A repeat and a junction on one read do not establish that the repeat caused the splice pattern.
 
-RNA-TR-Scout has been tested on Linux x86-64. For large datasets of roughly five million long reads, the current practical recommended profile is a multi-core system with approximately **128 GB RAM** and **fast local SSD/NVMe storage**.
+## Other workflows
 
-Large runs can require substantial working disk space because restartable intermediate files and detailed read-level evidence are retained. Exact needs vary with dataset and run settings.
+- **Screen FASTQ alone** with [`rnatr-scout scan-raw`](docs/scan_raw.md). The screen looks for exact repeats with a fundamental period of 2–6 bases spanning at least 90 bp in complete copies.
+- **Map reads only** with `rnatr-scout map --fastq sample.fastq.gz --output-bam sample.sorted.bam --sample-id SAMPLE01`.
+- **Inspect the core output** in `<output-dir>/final/`. The [five core tables](docs/outputs/core.md) record read evidence, repeat calls, events, segments and interruptions. Omit both report flags to run the core workflow alone.
+- **Resume an interrupted run** with the same inputs, checkout, parameters and output directory plus `--resume`. See the [user guide](docs/USER_GUIDE.md) and [read linkage guide](docs/retention.md). Keep read-level files private.
 
-See the [user guide](docs/USER_GUIDE.md) for detailed resource-planning observations, caveats, and current benchmark scope.
+## Scope and limitations
 
-## Main outputs
+The tested workflow uses Oxford Nanopore cDNA. Direct RNA sequencing, PacBio Iso-Seq and Kinnex are outside the validated setup. Expression, transcript coverage, sequencing errors and mapping ambiguity affect which repeats can be measured. Complex, sequence-variable repeats can remain unresolved. The long-repeat list is a screen for follow-up and includes observations without technical support.
 
-Start with `<output-dir>/report/locus_summary.tsv` when reporting is enabled. Check `long_repeats.tsv` and `review_candidates.tsv.gz` alongside supported results. The independent FASTQ screen also preserves unassigned tracts in `additional_repeats.tsv.gz`. Keep the report and its read-level files private. [Report details and resume](docs/RC2.md).
+## Cite RNA-TR-Scout
 
-Both workflows write the five core tables under
+If you use RNA-TR-Scout, cite the software and report the version used. The repository's **Cite this repository** menu provides citation formats from [CITATION.cff](CITATION.cff).
 
-```text
-<output-dir>/final/
-```
+> Miyamoto R. RNA-TR-Scout: long-read RNA tandem-repeat evidence caller. Version 0.6.0. 2026. [GitHub release](https://github.com/Ryo-Miyamo/RNA-TR-Scout/releases/tag/v0.6.0).
 
-The five core tables cover different stages of the analysis.
+## License and development
 
-| File | What it contains |
-|---|---|
-| `read_evidence.tsv` | The core read-by-locus evidence table. |
-| `general_repeat_calls.tsv` | Repeat-calling attempts for each projected candidate, including candidates that could not be measured. |
-| `repeat_events.tsv` | Repeat events retained on the original RNA reads. |
-| `repeat_segments.tsv` | Motif components and repeat segments that make up each retained repeat event. |
-| `repeat_interruptions.tsv` | Interruptions or changes within repeat tracts when detected. |
+RNA-TR-Scout source code is available under the [BSD 3-Clause License](LICENSE). Copyright © 2026 Ryosuke Miyamoto. Third-party software, references and catalog data retain their [upstream terms](THIRD_PARTY_NOTICES.md).
 
-Compressed `.tsv.gz` copies are also produced.
+[Catalog resources](docs/catalog_resources/BUILDING_AND_UPDATING_CATALOGS.md) · [Development guide](DEVELOPMENT.md) · [Changelog](CHANGELOG.md) · [Development history](docs/history/DEVELOPMENT_HISTORY_v0.5.0.md)
 
-Additional files record run provenance, resource identity, validation results, input-read consistency, and performance information.
-
-See the [user guide](docs/USER_GUIDE.md) for a more detailed explanation of the outputs and how they relate to one another.
-
-## Interpreting the results
-
-Three points are especially important:
-
-- A repeat that is not observed in RNA should not automatically be interpreted as absent from the genome. The relevant transcript may not have been expressed, sequenced, or covered across the repeat.
-- Some repeat measurements are exact, while others are lower bounds because the read or sequence context ends before the full repeat can be resolved.
-- A candidate repeat locus can be identified even when the current caller cannot produce a final repeat measurement. A missing motif or repeat length therefore does not necessarily mean that no repeat is present.
-
-The tool preserves these distinctions so that downstream analyses can separate biological signals from limitations of RNA coverage and repeat observability.
-
-## Current limitations of repeat calling
-
-The current automatic caller is designed primarily for periodic tandem-repeat structures and can represent several useful features, including multiple motif components and interruptions in supported calls.
-
-It is **not yet a general solver for highly complex or sequence-variable repeat regions**. Loci with complicated variation-cluster-like architecture or other repeat structures requiring specialized sequence-level interpretation may still be identified as candidate read/locus evidence without receiving a complete automatic repeat measurement.
-
-These cases are retained in the output rather than silently being interpreted as negative calls.
-
-## Currently tested scope
-
-The v0.5.0 baseline was tested end-to-end with ONT cDNA data on more than one Linux x86-64 computer, with reproducible scientific output for the test datasets used during development. Fresh source checkout, isolated environment creation, network resource installation, automatic Core resource selection, and resume behavior have also been exercised on an independent second Linux x86-64 computer.
-
-See the [v0.6.0 report evaluation](docs/release/VALIDATION_v0.6.0.md) for the full comparison with RC4 and the scope of testing.
-
-The current standard setup uses:
-
-- GRCh38 / GENCODE v50
-- splice-aware minimap2 mapping for ONT cDNA
-- a compact RNA-TR-Scout repeat catalog derived from TRExplorer and STRchive resources
-
-Other compatible references or custom repeat catalogs can be explored, but they have not yet been tested as extensively as the standard setup.
-
-The following are planned or still under development:
-
-- more complete analysis of complex sequence-variable repeat architectures
-- ONT direct RNA
-- PacBio Iso-Seq and Kinnex
-- non-x86-64 systems
-- simplified public package installation
-
-## License
-
-RNA-TR-Scout software source code is licensed under the **BSD 3-Clause License (`BSD-3-Clause`)**. Copyright (c) 2026 Ryosuke Miyamoto. See [`LICENSE`](LICENSE).
-
-Third-party data, catalog source material, reference resources, and external software dependencies remain subject to their own upstream terms and are not relicensed by the RNA-TR-Scout software license. See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) and the records under `docs/catalog_resources/third_party/`.
-
-## Documentation
-
-For most users:
-
-- [User guide](docs/USER_GUIDE.md) — installation, input requirements, running the software, outputs, interpretation, resource planning, resume, and troubleshooting
-- [Catalog resources](docs/catalog_resources/BUILDING_AND_UPDATING_CATALOGS.md) — for users who need to rebuild or modify repeat catalogs
-- [Development guide](DEVELOPMENT.md) — entry points for biology, platform-extension, and performance development
-- [Development history](docs/history/DEVELOPMENT_HISTORY_v0.5.0.md) — narrative map of how the project reached the v0.5.0 release line
-- [Changelog](CHANGELOG.md) — concise public release-line summary
-
-Ordinary users should use the documented `rnatr-scout` commands. Stage-numbered scripts under `scripts/` are primarily development, validation, and reproducibility history and are **not part of the ordinary user workflow**.
-
-Detailed development, reproducibility, and validation records are kept separately under `docs/release/` and related internal documentation directories. They are not required for ordinary use of RNA-TR-Scout.
+Use the documented `rnatr-scout` commands for routine analysis. Stage-numbered scripts under `scripts/` are kept for development and reproducibility.
