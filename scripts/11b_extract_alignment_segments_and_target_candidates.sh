@@ -187,6 +187,35 @@ def quantile(values, probability):
         + ordered[upper] * fraction
     )
 
+def terminal_softclips(cigartuples, query_length):
+    # SEQ=* gives query_length=0 even for an aligned secondary record.
+    # Keep CIGAR left/right order on both strands. H can surround S.
+    if not cigartuples:
+        raise ValueError("Mapped alignment without CIGAR")
+    left = 1 if cigartuples[0][0] == 5 else 0
+    right = len(cigartuples) - 1 - (cigartuples[-1][0] == 5)
+    query_bp = 0
+    has_matchlike = False
+    for i, (op, length) in enumerate(cigartuples):
+        if length <= 0 or op not in range(9):
+            raise ValueError("Invalid CIGAR operation or length")
+        if op == 5 and i not in (0, len(cigartuples) - 1):
+            raise ValueError("Internal CIGAR hard clip")
+        if op == 4 and i not in (left, right):
+            raise ValueError("Internal CIGAR soft clip")
+        if op in (0, 7, 8):
+            has_matchlike = True
+        if op in (0, 1, 4, 7, 8):
+            query_bp += length
+    if not has_matchlike:
+        raise ValueError("Mapped CIGAR has no aligned bases")
+    if query_length and query_length != query_bp:
+        raise ValueError("CIGAR and SEQ lengths disagree")
+    return (
+        cigartuples[left][1] if cigartuples[left][0] == 4 else 0,
+        cigartuples[right][1] if cigartuples[right][0] == 4 else 0,
+    )
+
 def non_splice_reference_blocks(record):
     if record.is_unmapped:
         return []
@@ -305,16 +334,11 @@ with pysam.AlignmentFile(bam_path, "rb") as bam, gzip.open(
             if operation == 2
         )
 
-        query_length = record.query_length
-        if record.is_unmapped or query_start is None or query_end is None:
-            softclip_left = None
-            softclip_right = None
+        if record.is_unmapped:
+            softclip_left = softclip_right = None
         else:
-            softclip_left = query_start
-            softclip_right = (
-                query_length - query_end
-                if query_length is not None
-                else None
+            softclip_left, softclip_right = terminal_softclips(
+                cigartuples, record.query_length
             )
 
         hardclip_cigar_left = (

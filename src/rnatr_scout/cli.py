@@ -310,12 +310,46 @@ def build_parser() -> argparse.ArgumentParser:
 
     add_public_subparsers(subparsers)
 
+    from . import rnatr_units
+    units = subparsers.add_parser(
+        "complete-units",
+        help="Read-level complete-unit sidecar (development version)",
+    )
+    rnatr_units.configure(units)
+    raw_screen = subparsers.add_parser(
+        "scan-raw", help="Screen reads for exact 2-6 base repeats without assigning loci."
+    )
+    raw_screen.add_argument("--fastq", required=True, help="Four-line FASTQ, optionally gzipped.")
+    raw_screen.add_argument("--out", required=True, help="New directory for local output.")
+    from . import measure_report
+    measure_report.configure(subparsers.add_parser(
+        "report", help="Measure and combine all partitions of a completed core run."
+    ), from_core=True)
+    measure_report.configure(subparsers.add_parser(
+        "measure-and-report", help="Measure one core shard and assemble research views (Linux)."
+    ))
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     arguments = parser.parse_args(argv)
+
+    if arguments.command in ("measure-and-report", "report"):
+        from .measure_report import execute
+        return execute(arguments)
+
+    if arguments.command == "scan-raw":
+        from .exact_screen import execute
+        try:
+            print(json.dumps(execute(arguments.fastq, arguments.out), sort_keys=True))
+        except (OSError, ValueError, EOFError, StopIteration) as exc:
+            parser.error(f"Cannot scan FASTQ ({type(exc).__name__}). Check input and output.")
+        return 0
+
+    if arguments.command == "complete-units":
+        from . import rnatr_units
+        return rnatr_units.dispatch(arguments)
 
     public_result = dispatch_public_command(arguments)
     if public_result is not None:

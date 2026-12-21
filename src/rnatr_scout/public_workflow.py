@@ -122,6 +122,11 @@ def add_public_subparsers(
     workflow.add_argument("--run-id")
     workflow.add_argument("--output-dir", required=True, type=Path)
     workflow.add_argument("--resume", action="store_true")
+    workflow.add_argument("--with-report", action="store_true",
+                          help="After successful core validation, assemble the v0.6 report and retained inputs")
+    workflow.add_argument("--report-jobs", type=int, choices=range(1,65), metavar="N")
+    workflow.add_argument("--output-mode", choices=["compact","full"],
+                          help="Report storage mode (also enables --with-report)")
     workflow.add_argument(
         "--shards", type=int,
         help="Manual Core shard-count override; otherwise resource policy selects it",
@@ -489,6 +494,14 @@ def run_workflow(arguments: argparse.Namespace) -> int:
     if rc != 0:
         return rc
 
+    if getattr(arguments,"with_report",False) or getattr(arguments,"output_mode",None):
+        from .report_pipeline import core_report
+        report = output_dir / "report"
+        if arguments.dry_run:
+            print(f"planned_report\t{report}")
+        else:
+            core_report(output_dir, report, arguments.report_jobs or max_unit_workers,
+                        arguments.output_mode or "compact", arguments.resume)
     prefix = "RNATR_PUBLIC_RUN_DRY_RUN" if arguments.dry_run else "RNATR_PUBLIC_RUN"
     print(prefix + "\tPASS")
     print(f"public_workflow_version\t{PUBLIC_WORKFLOW_VERSION}")

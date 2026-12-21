@@ -14,7 +14,6 @@ import sys
 import tempfile
 
 VERSION = "rnatr_setup_source_checkout_v0.1.1"
-EXPECTED_PACKAGE_VERSION = "0.5.0"
 EXPECTED_NATIVE_SHA256 = (
     "9745a4e33e9a899ec78417b499ccc35f770b7fd7adfffe1ab533fa14ead3ae69"
 )
@@ -161,72 +160,77 @@ def create_environment(
         raise SetupError("environment manager returned success but env is missing")
     return "PASS_CREATED"
 
-def editable_install_state(
-    manager: str,
-    prefix: Path,
-    root: Path,
-) -> str:
-    probe = run_in_env(
-        manager,
-        prefix,
-        [
-            "python",
-            "-c",
-            (
-                "from pathlib import Path; import rnatr_scout; "
-                "print(Path(rnatr_scout.__file__).resolve())"
-            ),
-        ],
-        cwd=root,
-        check=False,
-    )
-    if probe.returncode == 0 and probe.stdout.strip():
-        module_path = Path(probe.stdout.strip().splitlines()[-1]).resolve()
-        try:
-            module_path.relative_to(root / "src")
-        except ValueError:
-            pass
-        else:
-            return "PASS_ALREADY_PRESENT"
+# Read the checkout declaration and installed metadata in the managed
+# interpreter. Its pinned Python 3.10 environment includes pip and TOML support.
+PACKAGE_PROBE = """
+import importlib.metadata
+import json
+from pathlib import Path
+import sys
+try:
+    import tomllib
+except ModuleNotFoundError:
+    try:
+        import tomli as tomllib
+    except ModuleNotFoundError:
+        from pip._vendor import tomli as tomllib
 
+import rnatr_scout
+with Path(sys.argv[1]).open("rb") as fh:
+    project = tomllib.load(fh)["project"]
+print(json.dumps({
+    "name": project["name"],
+    "expected": project["version"],
+    "distribution": importlib.metadata.version("rna-tr-scout"),
+    "module": rnatr_scout.__version__,
+    "path": str(Path(rnatr_scout.__file__).resolve()),
+}))
+"""
+
+
+def verify_package(manager: str, prefix: Path, root: Path) -> dict:
+    project = root / "pyproject.toml"
+    ensure_regular(project)
+    probe = run_in_env(
+        manager, prefix, ["python", "-I", "-c", PACKAGE_PROBE, str(project)], cwd=root,
+    )
+    info = json.loads(probe.stdout.strip().splitlines()[-1])
+    expected = info["expected"]
+    if (info["name"] != "rna-tr-scout" or not isinstance(expected, str)
+            or not expected.strip() or expected.strip() != expected):
+        raise SetupError("invalid RNA-TR-Scout project metadata")
+    module_path = Path(info["path"]).resolve()
+    if module_path != root / "src/rnatr_scout/__init__.py":
+        raise SetupError(f"rnatr_scout import is not source-checkout bound: {module_path}")
+    command = prefix / "bin/rnatr-scout"
+    ensure_regular(command)
+    version = run_in_env(
+        manager, prefix, [str(command), "version"], cwd=root,
+    ).stdout.strip()
+    for label, value in (("CLI", version), ("module", info["module"]),
+                         ("distribution", info["distribution"])):
+        if value != expected:
+            raise SetupError(f"rnatr-scout {label} version drift: {value} != {expected}")
+    return {"version": version, "module_path": str(module_path), "source_checkout_bound": True}
+
+
+def editable_install_state(manager: str, prefix: Path, root: Path) -> str:
+    try:
+        verify_package(manager, prefix, root)
+    except SetupError:
+        # A previous editable install can still import this checkout while its
+        # entry point or installed distribution metadata belongs to an old tag.
+        pass
+    else:
+        return "PASS_ALREADY_PRESENT"
     p = run_in_env(
-        manager,
-        prefix,
-        [
-            "python",
-            "-m",
-            "pip",
-            "install",
-            "--no-deps",
-            "--editable",
-            str(root),
-        ],
-        cwd=root,
-        check=False,
+        manager, prefix,
+        ["python", "-m", "pip", "install", "--no-deps", "--editable", str(root)],
+        cwd=root, check=False,
     )
     if p.returncode != 0:
         raise SetupError("editable source-checkout install failed:\n" + p.stdout)
-
-    verify = run_in_env(
-        manager,
-        prefix,
-        [
-            "python",
-            "-c",
-            (
-                "from pathlib import Path; import rnatr_scout; "
-                "print(Path(rnatr_scout.__file__).resolve())"
-            ),
-        ],
-        cwd=root,
-    )
-    module_path = Path(verify.stdout.strip().splitlines()[-1]).resolve()
-    try:
-        module_path.relative_to(root / "src")
-    except ValueError as exc:
-        raise SetupError(
-            f"package is not bound to this source checkout: {module_path}"
-        ) from exc
+    verify_package(manager, prefix, root)
     return "PASS_INSTALLED_EDITABLE"
 
 def verify_tool_versions(
@@ -261,50 +265,6 @@ def verify_tool_versions(
     if observed["pysam"] != "0.24.0":
         raise SetupError(f"pysam version drift: {observed['pysam']}")
     return observed
-
-def verify_package(
-    manager: str,
-    prefix: Path,
-    root: Path,
-) -> dict:
-    version = run_in_env(
-        manager,
-        prefix,
-        ["rnatr-scout", "version"],
-        cwd=root,
-    ).stdout.strip().splitlines()[-1]
-    if version != EXPECTED_PACKAGE_VERSION:
-        raise SetupError(
-            f"rnatr-scout package version drift: {version} != "
-            f"{EXPECTED_PACKAGE_VERSION}"
-        )
-
-    module_path_text = run_in_env(
-        manager,
-        prefix,
-        [
-            "python",
-            "-c",
-            (
-                "from pathlib import Path; import rnatr_scout; "
-                "print(Path(rnatr_scout.__file__).resolve())"
-            ),
-        ],
-        cwd=root,
-    ).stdout.strip().splitlines()[-1]
-    module_path = Path(module_path_text).resolve()
-    try:
-        module_path.relative_to(root / "src")
-    except ValueError as exc:
-        raise SetupError(
-            f"rnatr_scout import is not source-checkout bound: {module_path}"
-        ) from exc
-
-    return {
-        "version": version,
-        "module_path": str(module_path),
-        "source_checkout_bound": True,
-    }
 
 def verify_native(
     manager: str,

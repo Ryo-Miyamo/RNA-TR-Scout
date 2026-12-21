@@ -10,7 +10,17 @@ The currently tested setup is:
 - GRCh38 / GENCODE v50
 - Linux x86-64
 
-> **Release:** this source tree is RNA-TR-Scout v0.5.0. See `CHANGELOG.md` and `docs/release/RELEASE_NOTES_v0.5.0.md` for release scope and limitations.
+**Read your results** · [Quick start](docs/outputs/Quickstart.md) · [Worked examples](docs/outputs/README.md) · [All 53 tables](docs/outputs/index.md) · [Searchable guide](docs/outputs/guide.html)
+
+Download `docs/outputs/guide.html` and open it locally to search the column definitions offline. For programmatic use, see [fields.tsv](docs/outputs/fields.tsv).
+
+**v0.6.0** · [Full-run validation](docs/release/VALIDATION_v0.6.0.md) · [80-interval results](docs/release/ENCSR307SHM_rc6_panel.tsv) · [Optional splice analysis](extras/splice/README.md)
+
+See the [validation notes](docs/RC6_results.md), [catalog priority and competition](docs/RC6.md), [cross-catalog evaluation](docs/RC5.md), [uniform repeat measurement](docs/RC4.md) and the [RC3 validation background](docs/RC3.md). Use the [RC2 workflow](docs/RC2.md) for a new run with `--with-report`, or add a report to an existing, complete core run. Both output modes retain read-level measurements, projections and alignment records for later analysis. See the [read linkage guide](docs/retention.md).
+
+- `rnatr-scout measure-and-report` measures a single sample shard from matching core outputs and reads. It performs flank-based measurements, multi-segment checks and a separate FASTQ screen.
+- `rnatr-scout scan-raw` screens four-line FASTQ reads without assigning genomic loci.
+- [Output guide](docs/outputs/README.md)
 
 ## What RNA-TR-Scout does
 
@@ -64,22 +74,28 @@ rnatr-scout system-info
 
 ### Start from FASTQ
 
+Run the analysis from a private data directory outside the Git checkout. Use a new output directory for each sample. The examples below request the compact report, which retains the read-level measurement, projection and alignment tables.
+
 ```bash
 rnatr-scout run \
   --fastq sample.fastq.gz \
   --sample-id SAMPLE01 \
+  --with-report --output-mode compact \
   --output-dir rnatr_SAMPLE01
 ```
 
+Open `rnatr_SAMPLE01/report/locus_summary.tsv` first. For a core-only run, omit both `--with-report` and `--output-mode compact`.
+
 RNA-TR-Scout will map the reads with the tested ONT-cDNA splice-aware mapping workflow and then perform repeat analysis. Core shard/concurrency values are selected automatically from the input scale and detected resources unless you provide explicit advanced overrides.
 
-### Start from an existing BAM
+### Alternative input from an existing BAM
 
 ```bash
 rnatr-scout run \
   --fastq sample.fastq.gz \
   --bam sample.sorted.bam \
   --sample-id SAMPLE01 \
+  --with-report --output-mode compact \
   --output-dir rnatr_SAMPLE01
 ```
 
@@ -106,17 +122,19 @@ See the [user guide](docs/USER_GUIDE.md) for detailed resource-planning observat
 
 ## Main outputs
 
-Results are written under:
+Start with `<output-dir>/report/locus_summary.tsv` when reporting is enabled. Check `long_repeats.tsv` and `review_candidates.tsv.gz` alongside supported results. The independent FASTQ screen also preserves unassigned tracts in `additional_repeats.tsv.gz`. Keep the report and its read-level files private. [Report details and resume](docs/RC2.md).
+
+Both workflows write the five core tables under
 
 ```text
 <output-dir>/final/
 ```
 
-The five main result tables are:
+The five core tables cover different stages of the analysis.
 
 | File | What it contains |
 |---|---|
-| `read_evidence.tsv` | The main read-by-locus evidence table. Start here for most analyses. |
+| `read_evidence.tsv` | The core read-by-locus evidence table. |
 | `general_repeat_calls.tsv` | Repeat-calling attempts for each projected candidate, including candidates that could not be measured. |
 | `repeat_events.tsv` | Repeat events retained on the original RNA reads. |
 | `repeat_segments.tsv` | Motif components and repeat segments that make up each retained repeat event. |
@@ -148,7 +166,9 @@ These cases are retained in the output rather than silently being interpreted as
 
 ## Currently tested scope
 
-RNA-TR-Scout has been tested end-to-end with ONT cDNA data on more than one Linux x86-64 computer, with reproducible scientific output for the test datasets used during development. Fresh source checkout, isolated environment creation, network resource installation, automatic Core resource selection, and resume behavior have also been exercised on an independent second Linux x86-64 computer.
+The v0.5.0 baseline was tested end-to-end with ONT cDNA data on more than one Linux x86-64 computer, with reproducible scientific output for the test datasets used during development. Fresh source checkout, isolated environment creation, network resource installation, automatic Core resource selection, and resume behavior have also been exercised on an independent second Linux x86-64 computer.
+
+See the [v0.6.0 report evaluation](docs/release/VALIDATION_v0.6.0.md) for the full comparison with RC4 and the scope of testing.
 
 The current standard setup uses:
 

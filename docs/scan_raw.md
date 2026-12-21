@@ -1,0 +1,5 @@
+# Catalog-independent repeat observations
+
+Run `rnatr-scout scan-raw --fastq sample.fastq.gz --out new_directory` on one four-line FASTQ or gzipped FASTQ with unique read names. The command is offline. It reads all records including unaligned reads. It creates a new local directory. A table with read identifiers must remain under appropriate access controls.
+
+Each row in `raw_repeats_LOCAL_ONLY.tsv.gz` is an observed maximal exact tract with primitive period 2–6 and at least 90 bases in complete units. Period 4 requires 23 units. Homopolymers, interruptions and longer periods are outside this screen. Read intervals [a,b) are zero-based in original FASTQ orientation. `bp` includes any partial final unit, `units` counts complete copies, and `extra` counts residual bases. `family` normalizes rotations and reverse complements. A read can have multiple observations. `screen_summary.tsv` counts tracts, while `QC.json` also counts reads. SCREEN_ONLY has no mapping, genotyping, locus assignment or expansion status. Distinct catalog labels sharing the same read interval may represent a single observation.

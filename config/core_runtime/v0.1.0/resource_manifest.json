@@ -26,11 +26,11 @@
   "components": {
     "11b_target_assignment": {
       "relative_path": "scripts/11b_extract_alignment_segments_and_target_candidates.sh",
-      "sha256": "e00bdaad48080d7cfed01e1b961e0617af0f2239e014cd6fe8924460aa9afd56"
+      "sha256": "6b128e435a6382d166be8ceb385b1d8d9f8576c189b2e8155ca0aab654961f31"
     },
     "11d3_raw_projection": {
       "relative_path": "scripts/11d3_project_targets_to_raw_reads_secondary_seq_fixed.sh",
-      "sha256": "9df2998915e49da27ecf80f24a733d55a498c2ba32b278df881fdefa901a83e2"
+      "sha256": "02602fd59be15cfda38ebc7877d71bd49dccad14a1802d812c5371f65989b3f7"
     },
     "assignment_schema_v03": {
       "relative_path": "config/evidence_schema/v0.3/schema/rnatr_v03_table_schema.json",
@@ -79,9 +79,13 @@
   },
   "mapping_timing_boundary": "FASTQ_TO_BAM_MAPPING_EXCLUDED",
   "production_code": {
+    "bounded_validator": {
+      "relative_path": "scripts/rnatr_stage15b_validate_package_sharded_memory_bounded_v0.1.0.py",
+      "sha256": "1136086f0214bcd11a2a2d71f2e459f433c7fc9f51d170aa3b97826e8808ee99"
+    },
     "orchestrator": {
       "relative_path": "scripts/rnatr_core_generic_sharded_v0.1.2.py",
-      "sha256": "76ccd6a41f95bd0d2bbf1bf0fba1b26e4232e8f526fae6ec86d3b3f06197784b"
+      "sha256": "2230649df16048e23fb82ccb6e35e8f8f66d050c9362315573f718d4f8ea8f8c"
     },
     "prebiology_smoke": {
       "relative_path": "scripts/rnatr_prebiology_manifest_smoke_v0.1.0.py",

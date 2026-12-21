@@ -75,3 +75,37 @@ Thumbs.db
 catalogs/
 *.egg-info/
 refs/
+
+# Generated private run outputs. The *.zip rule also covers RNATR_*_UPLOAD.zip.
+report/
+*.partial/
+read_links/
+measurements/
+*_LOCAL_ONLY.tsv*
+rnatr_SAMPLE01/
+rc3_full_ENCSR307SHM/
+ENCSR307SHM_read_links_rc1/
+long_repeats.tsv
+locus_summary.tsv
+priority_review.tsv
+supported_repeats.tsv.gz
+review_candidates.tsv.gz
+multisegment_review.tsv.gz
+disease_measurements.tsv.gz
+raw_repeats.tsv.gz
+additional_repeats.tsv.gz
+final/
+final.part/
+disease_trials.tsv.gz
+support_changes.tsv.gz
+general_ends.tsv.gz
+general_rescue.tsv.gz
+candidate_check.tsv.gz
+changed_ends.tsv.gz
+disease_panel.tsv
+
+# Local splice results
+splice_results/
+candidate_links.tsv
+junctions.tsv.gz
+reads.tsv.gz

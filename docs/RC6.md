@@ -1,0 +1,10 @@
+# v0.6.0rc6 · Nested catalog entries with a different repeat unit
+
+RC6 refines the common [RC5](RC5.md) rule. When STRchive links to a TRExplorer entry with identical coordinates and a matching motif, the software also examines candidates with different boundaries. If all such candidates are separate entries with clearly distinct units, the software no longer requires agreement with them as measurements of the same repeat. The motif comparison accounts for cyclic rotations and reverse complements. Ambiguous units alone cannot trigger this change.
+
+Competition checks remain active. They still flag a different repeat that overlaps the observation on the same read or an overlapping entry that cannot be measured. Entries with identical coordinates also require agreement in read positions and measurements. The rule uses no gene-specific exceptions and grants no blanket upgrades to support.
+
+- We examined all 80 intervals. Of the 45 with containment candidates at different boundaries, 27 intervals contributed 31 registered comparison pairs, 16 required manual review and two entered competition checks only. Identical-coordinate comparisons are assessed separately from those 31 pairs.
+- The [80-interval table](catalog_coverage.tsv) records previous and current classifications. The [overlap table](catalog_overlap.tsv) documents the individual candidates and reasons. The two affected intervals were C9orf72 and VWA1. The HTT and CSNK1E comparators were retained.
+- At C9orf72, the shared 62 bp interval has a 6-base motif, while a nested 44 bp interval has a distinct 11-base motif. At VWA1, the shared interval has a 10-base motif and the inner entry a 5-base motif. Catalog widths and observed run lengths are separate measurements.
+- The engine is `catalog-rc6`. Use an output directory separate from RC4 and RC5 results. Functional tests verified that overlapping measured runs from other entries still require review. We adopted these rules for v0.6.0 after examining the [full validation results](release/VALIDATION_v0.6.0.md).

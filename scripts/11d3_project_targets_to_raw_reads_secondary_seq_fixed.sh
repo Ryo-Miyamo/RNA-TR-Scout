@@ -665,15 +665,17 @@ with pysam.AlignmentFile(bam_path, "rb") as bam, gzip.open(
 
         blocks = build_blocks(record)
 
+        # S can sit immediately inside a terminal H. Keep genomic
+        # (CIGAR) order for both strands, as in the 11b extractor.
+        left_op = 1 if hardclip_left_cigar else 0
+        right_op = len(cigartuples) - (2 if hardclip_right_cigar else 1)
+        if left_op > right_op:
+            raise ValueError("Candidate alignment lacks a usable CIGAR")
         left_ref_softclip = (
-            cigartuples[0][1]
-            if cigartuples and cigartuples[0][0] == 4
-            else 0
+            cigartuples[left_op][1] if cigartuples[left_op][0] == 4 else 0
         )
         right_ref_softclip = (
-            cigartuples[-1][1]
-            if cigartuples and cigartuples[-1][0] == 4
-            else 0
+            cigartuples[right_op][1] if cigartuples[right_op][0] == 4 else 0
         )
 
         for candidate in candidate_list:

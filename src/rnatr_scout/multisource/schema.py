@@ -1,0 +1,26 @@
+"""Stable TSV header, including for empty shards."""
+
+FIELDS = tuple("""
+run_id sample_id read_id evidence_id repeat_event_id caller_record_id
+representative_locus_id target_region_id target_source strand call_status
+compound_status canonical_motif exact_repeat_bp sizing_status lps_exact_sequence_bp
+purity cohort start end span_bp gap_bp max_gap_bp segment_sum_bp union_bp overlap_bp
+max_segment_bp flip_rc flip_adjacent flip_phase strand_ambiguous distinct_motifs
+mixed_families shard read_length target_basis target_chrom target_start target_end
+segment_count parts motifs gaps gate support_table review_table long_list decision
+count_once in_disease native_end disease_attribution disease_confirmed
+native_confirmed raw_unit run_units run_positions measurement_class screen_units
+screen_runs projected_units position_flag unresolved_reason review_reasons
+catalog_role gap_start gap_end extended_units best_alignment_class best_mapq
+disease_decision disease_count_once disease_n disease_read_unit disease_runs
+disease_reasons flag_bp flag_n flag_source flag_read_unit flag_runs flag_evidence
+shared_read_span short20_n short20_status method outcome split_class retry_n
+disease_extended_n native_bp native_link screen_bp screen_link disease_bp
+disease_link display_bp display_link other_long_same_read other_long_on_parts
+other_long_same_target raw_checked raw_hits_parts raw_hits_span aln_n aln_mapped_n
+aln_bad_n aln_partial_n aln_has_sa aln_has_chimera aln_primary_max_i_bp
+aln_primary_part_i_bp aln_supp_contig aln_opp_contig aln_opp_supp_contig
+aln_opp_span_target aln_opp_paired_target aln_opp_shared_ref aln_opp_distinct_target
+aln_opp_distinct_parts aln_opp_supp_distinct_parts aln_status review_geometry
+equal_span_display equal_span_supported
+""".split())

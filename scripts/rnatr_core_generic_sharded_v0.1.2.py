@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures as cf
+from contextlib import nullcontext
 import csv
 import gzip
 import hashlib
@@ -10,6 +11,7 @@ import heapq
 import io
 import json
 import os
+import runpy
 import shutil
 import subprocess
 import sys
@@ -379,13 +381,18 @@ def numeric_key(raw: bytes) -> int:
     except Exception as exc:
         raise ShardedRunError(f"invalid numeric merge key: {raw!r}") from exc
 
-def merge_table_plain(table: str, input_paths: list[Path], output_dir: Path) -> dict[str,Any]:
+def merge_table_plain(
+    table: str, input_paths: list[Path], output_dir: Path, *,
+    expected_sha256: list[str] | None = None, verify_only: bool = False,
+) -> dict[str,Any]:
+    """Bind actual streams to the validated units, including on replay without writes."""
     fields_spec=KEY_FIELDS[table]
     handles=[p.open("rb") for p in input_paths]
     try:
         headers=[h.readline() for h in handles]
         if not headers or any(x != headers[0] for x in headers):
             raise ShardedRunError(f"shard headers differ for {table}")
+        sources=[hashlib.sha256(h) for h in headers] if expected_sha256 is not None else []
         header=headers[0]
         if not header.endswith(b"\n"):
             raise ShardedRunError(f"unterminated header for {table}")
@@ -413,6 +420,8 @@ def merge_table_plain(table: str, input_paths: list[Path], output_dir: Path) -> 
                 return
             if not line.endswith(b"\n"):
                 raise ShardedRunError(f"unterminated line: {input_paths[i]}")
+            if sources:
+                sources[i].update(line)
             key=make_key(line)
             if previous[i] is not None and key < previous[i]:
                 raise ShardedRunError(f"unsorted shard output: {input_paths[i]}")
@@ -423,17 +432,25 @@ def merge_table_plain(table: str, input_paths: list[Path], output_dir: Path) -> 
         output=output_dir/f"{table}.tsv"
         tmp=output_dir/f".{table}.tsv.part"
         rows=0; last=None; digest=hashlib.sha256()
-        with tmp.open("wb") as out:
-            out.write(header); digest.update(header)
+        with (nullcontext(None) if verify_only else tmp.open("wb")) as out:
+            if out is not None:
+                out.write(header)
+            digest.update(header)
             while heap:
                 key,i,line=heapq.heappop(heap)
                 if last is not None and key==last:
                     raise ShardedRunError(f"duplicate global merge key in {table}: {key}")
                 last=key
-                out.write(line); digest.update(line); rows+=1
+                if out is not None:
+                    out.write(line)
+                digest.update(line); rows+=1
                 push(i)
-            out.flush(); os.fsync(out.fileno())
-        os.replace(tmp,output)
+            if expected_sha256 is not None and [h.hexdigest() for h in sources] != expected_sha256:
+                raise ShardedRunError(f"shard stream differs from validated inputs for {table}")
+            if out is not None:
+                out.flush(); os.fsync(out.fileno())
+        if not verify_only:
+            os.replace(tmp,output)
         return {"table":table,"rows":rows,"bytes":output.stat().st_size,"sha256":digest.hexdigest()}
     finally:
         for h in handles:
@@ -534,10 +551,103 @@ def build_merged_manifest(
     }
     return manifest,bindings
 
+BOUNDED_VALIDATOR = "rnatr_stage15b_validate_package_sharded_memory_bounded_v0.1.0.py"
+BOUNDED_SHA256 = "1136086f0214bcd11a2a2d71f2e459f433c7fc9f51d170aa3b97826e8808ee99"
+
+
+def needs_bounded_validation(rows: list[dict[str, Any]]) -> bool:
+    return sum(int(r["primary_reads"]) for r in rows) > 100_000
+
+
+def _validated_units(work_root, rows, completed):
+    """Accept only the successful attempts just checked by verify_completed_shard."""
+    units = []
+    hashes = {table: [] for table in TABLE_ORDER}
+    for i, row in enumerate(rows):
+        shard = f"shard_{i:03d}"
+        state = completed[shard]
+        if (row["shard"] != shard or row["status"] != "PASS_EXACT_ID_SET"
+                or int(row["primary_reads"]) != int(row["fastq_reads"])
+                or state["shard"] != shard or state["status"] != "COMPLETE"
+                or state["validator_status"] != "PASS" or state["attempt"] < 1
+                or state["input_bam_sha256"] != row["bam_sha256"]
+                or state["input_fastq_sha256"] != row["fastq_sha256"]):
+            raise ShardedRunError(f"invalid validated unit identity: {shard}")
+        unit = work_root / "units" / shard / f"attempt_{state['attempt']:03d}" / "result"
+        if unit != Path(state["output_root"]) or unit.is_symlink():
+            raise ShardedRunError(f"unexpected validated package location: {shard}")
+        table_hashes = {e["table"]: e["sha256"] for e in state["tables"]}
+        if set(table_hashes) != set(TABLE_ORDER) or len(state["tables"]) != len(TABLE_ORDER):
+            raise ShardedRunError(f"wrong validated table set: {shard}")
+        for table in TABLE_ORDER:
+            ensure_regular(unit / f"{table}.tsv")
+            hashes[table].append(table_hashes[table])
+        units.append(unit)
+    return units, hashes
+
+
+def validate_merged_package(
+    package, work_root, runtime_config, rows, completed, *, merged=None, force_bounded=False
+):
+    """Validate the union of already validated read-coherent shards.
+
+    At scale the frozen global validator materializes all five tables at once.
+    Apply the frozen Stage15B cross-shard checks instead. Each unit was checked
+    by the frozen v0.4.2 validator on this invocation, for start and resume alike.
+    Fresh merge digests come from the same pass that checked each input hash.
+    Resume streams the same ordered merge to a digest only, without new output.
+    """
+    validator = Path(runtime_config["components"]["validator_v042_package"]["path"]).resolve()
+    if not force_bounded and not needs_bounded_validation(rows):
+        proc = subprocess.run([sys.executable, str(validator), "--package-dir", str(package)],
+                              text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        if proc.returncode:
+            raise ShardedRunError(f"package validator failed: {proc.stdout[-1000:]} {proc.stderr[-1000:]}")
+        return validator.name
+
+    helper = Path(__file__).resolve().with_name(BOUNDED_VALIDATOR)
+    ensure_regular(helper)
+    if sha256_file(helper) != BOUNDED_SHA256:
+        raise ShardedRunError("Stage15B validator source changed")
+    checks = runpy.run_path(str(helper))
+    if validator.name != "rnatr_v042_validate_package.py":
+        raise ShardedRunError("bounded validation requires frozen v0.4.2")
+    checks["verify_frozen_sources"](validator.parent)
+    units, hashes = _validated_units(work_root, rows, completed)
+    for root in [package, *units]:
+        checks["package_core_paths"](root)
+        checks["check_core_aggregation_absent"](root)
+    if merged is None:
+        merged = [
+            merge_table_plain(table, [u/f"{table}.tsv" for u in units], package,
+                              expected_sha256=hashes[table], verify_only=True)
+            for table in TABLE_ORDER
+        ]
+    if [r["table"] for r in merged] != list(TABLE_ORDER):
+        raise ShardedRunError("invalid ordered union table set")
+    manifest = checks["read_manifest"](package / "package_manifest.tsv")
+    if len(manifest) != 2 * len(TABLE_ORDER):
+        raise ShardedRunError("invalid artifact count in package manifest")
+    by_name = {r["artifact"]: r for r in manifest}
+    for union in merged:
+        table = union["table"]
+        expected = by_name[table + ".tsv"]
+        if expected["sha256"] != union["sha256"] or int(expected["rows"]) != union["rows"]:
+            raise ShardedRunError(f"merged package differs from validated shard union: {table}")
+        for suffix in (".tsv", ".tsv.gz"):
+            ensure_regular(package / (table + suffix))
+    with tempfile.TemporaryDirectory(prefix=".validate-union-", dir=work_root) as temp:
+        _, unique = checks["validate_global_uniqueness"](units, Path(temp), "512M")
+        checks["verify_final_row_parity"](package, unique)
+        counts = {r["table"]: int(r["rows"]) for r in unique}
+        checks["verify_artifact_integrity"](package, counts)
+    return BOUNDED_VALIDATOR
+
+
 def merge_and_publish(
     *, work_root: Path, output_root: Path, runtime_config: dict[str,Any],
     shard_rows: list[dict[str,str]], run_id: str, sample_id: str,
-    bam: Path, reads_fastq: Path
+    bam: Path, reads_fastq: Path, completed: dict[str,dict[str,Any]]
 ) -> dict[str,Any]:
     if output_root.exists() or Path(str(output_root)+".part").exists():
         raise ShardedRunError("final output root already exists")
@@ -546,13 +656,11 @@ def merge_and_publish(
     perf=[]
     started=time.perf_counter()
     plain_rows=[]
+    units, hashes = _validated_units(work_root, shard_rows, completed)
     for table in TABLE_ORDER:
-        inputs=[]
-        for row in shard_rows:
-            state=read_json(shard_state_path(work_root,row["shard"]))
-            inputs.append(Path(state["output_root"])/f"{table}.tsv")
+        inputs=[u/f"{table}.tsv" for u in units]
         t0=time.perf_counter()
-        merged=merge_table_plain(table,inputs,part)
+        merged=merge_table_plain(table,inputs,part,expected_sha256=hashes[table])
         merged["elapsed_seconds"]=time.perf_counter()-t0
         plain_rows.append(merged)
     merge_seconds=time.perf_counter()-started
@@ -571,15 +679,12 @@ def merge_and_publish(
     write_tsv(part/"package_manifest.tsv",table_rows,
               ["artifact","table","path","rows","bytes","sha256","parity_contract"])
 
-    validator=Path(runtime_config["components"]["validator_v042_package"]["path"]).resolve()
     t0=time.perf_counter()
-    proc=subprocess.run([sys.executable,str(validator),"--package-dir",str(part)],
-                        text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+    validator_name = validate_merged_package(
+        part, work_root, runtime_config, shard_rows, completed, merged=plain_rows)
     validator_seconds=time.perf_counter()-t0
-    if proc.returncode != 0:
-        raise ShardedRunError(f"merged package validator failed: {proc.stdout[-1000:]} {proc.stderr[-1000:]}")
     write_tsv(part/"validation_summary.tsv",[
-        {"validator":"rnatr_v042_validate_package.py","table":"PACKAGE","status":"PASS"}
+        {"validator":validator_name,"table":"PACKAGE","status":"PASS"}
     ],["validator","table","status"])
 
     # Input coherence is inherited from partition conservation.
@@ -793,21 +898,11 @@ def reconstruct_published_final_state(
             raise ShardedRunError(f"published gzip logical-content drift: {table}")
         table_state.append({"table":table,"rows":rows,"sha256":plain_sha})
 
-    validator=Path(
-        runtime_config["components"]["validator_v042_package"]["path"]
-    ).resolve()
-    proc=subprocess.run(
-        [sys.executable,str(validator),"--package-dir",str(output_root)],
-        text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE,
-    )
-    if proc.returncode!=0:
-        raise ShardedRunError(
-            f"published package validator failed: "
-            f"{proc.stdout[-500:]} {proc.stderr[-500:]}"
-        )
+    validator_name = validate_merged_package(
+        output_root, work_root, runtime_config, partition_rows, completed)
     validation_rows=read_tsv_rows(validation_path)
-    if len(validation_rows)!=1 or validation_rows[0].get("status")!="PASS":
-        raise ShardedRunError("published validation summary is not PASS")
+    if validation_rows != [{"validator":validator_name, "table":"PACKAGE", "status":"PASS"}]:
+        raise ShardedRunError("published validation summary does not match validator")
 
     shard_rows=read_tsv_rows(shard_manifest_path)
     if (
@@ -1054,9 +1149,12 @@ def execute(args: argparse.Namespace) -> int:
         print(f"completed_shards\t{complete}")
         return 75
 
+    completed = {}
     for row in partition_rows:
-        if verify_completed_shard(work_root,row,runtime) is None:
+        verified = verify_completed_shard(work_root,row,runtime)
+        if verified is None:
             raise ShardedRunError(f"shard did not complete: {row['shard']}")
+        completed[row["shard"]] = verified
     output_part=Path(str(output_root)+".part")
     if args.resume and output_part.exists() and not output_root.exists():
         if not output_part.is_dir() or output_part.is_symlink():
@@ -1066,7 +1164,7 @@ def execute(args: argparse.Namespace) -> int:
         shutil.rmtree(output_part)
     final_state=merge_and_publish(
         work_root=work_root,output_root=output_root,runtime_config=runtime,
-        shard_rows=partition_rows,run_id=args.run_id,
+        shard_rows=partition_rows,run_id=args.run_id,completed=completed,
         sample_id=args.sample_id,bam=bam,reads_fastq=reads_fastq,
     )
     atomic_write_json(final_state_path,final_state)

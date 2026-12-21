@@ -1,0 +1,72 @@
+# `report/measurements/shard_NNN/observed_LOCAL_ONLY.tsv.gz`
+
+[All tables](../index.md) · [Examples](../README.md)
+
+This is a shard-level table. The sample totals are in `report/`. Some files precede the multi-segment checks and can have different columns from the merged outputs.
+
+Columns follow the file order, starting at 1. Examples are independent values. Identifiers are illustrative.
+
+| No. | Column | Definition and conditions | Example |
+|---:|---|---|---|
+| 1 | `run_id` | Identifier for the analysis run. Include this key when linking records so that repeated analyses remain separate. | `RUN01` |
+| 2 | `sample_id` | Identifier for the sample. Summarize each locus separately for each sample. | `S01` |
+| 3 | `read_id` | Read name from the original FASTQ. Use it to trace multiple candidate loci and repeat searches on the same read. | `R001` |
+| 4 | `evidence_id` | Identifier for the candidate within a read. Join detailed records using this identifier together with run_id, sample_id and read_id. | `EV001` |
+| 5 | `gene` | Gene associated with the disease panel entry. Use primary_id to distinguish multiple registered intervals for one gene. | `HTT` |
+| 6 | `primary_id` | Identifier of the primary STRchive interval. This ID stays fixed when there are several comparison entries. | `HD_HTT` |
+| 7 | `strand` | Orientation of the read alignment relative to the forward genomic strand. For a minus-strand alignment, count the reverse complement of the genomic motif in the original read. The direction of transcription is a separate property. | `-` |
+| 8 | `native_motif` | General measurement unit expressed on the forward genomic strand. Its starting base may differ from the disease-specific motif. | `CAG` |
+| 9 | `decision` | General decision for this primary entry. STANDARD_SUPPORT and SHORT_SUPPORT indicate technical support. REVIEW calls for inspection. UNRESOLVED means that the measurement could not be established. | `REVIEW` |
+| 10 | `count_once` | A value of 1 includes the row in the general support count. Duplicate observations may have 0 even when supported. Disease-specific support has its own counting flag. | `0` |
+| 11 | `measurement_class` | Length classification inherited from the upstream caller. EXACT_SPAN maps to POINT, any sizing_status containing LOWER_BOUND maps to LOWER_BOUND, and all other values map to OTHER. Recounting both ends leaves this class unchanged. | `LOWER_BOUND` |
+| 12 | `run_units` | Maximum number of uninterrupted complete copies of the general motif between the two flanks of the primary entry. Zero means no complete unit. A dot means no value. | `44` |
+| 13 | `run_positions` | All positions attaining run_units. Intervals on the original read are zero-based and end-exclusive. Semicolons separate tied runs. | `9638-9770` |
+| 14 | `review_reasons` | Reasons for reviewing the general measurement. The example indicates overlapping measured runs from different catalog entries. A vertical bar separates reasons. | `OVERLAPPING_CATALOG` |
+| 15 | `disease_motif` | Disease-specific motif on the forward genomic strand, including the specified starting base. | `CAG` |
+| 16 | `disease_motif_tx` | Disease-specific motif in the orientation of the registered transcript. It can differ from the forward genomic motif for a gene transcribed from the minus strand. | `CAG` |
+| 17 | `disease_read_unit` | Disease-specific unit searched for in the original read. A forward CAG corresponds to CTG on a reverse alignment. A dot indicates an undefined unit. | `CTG` |
+| 18 | `disease_n` | Longest uninterrupted run of complete disease-specific units between the primary flanks, in copies. Counts stop at interruptions. Distinguish zero from missing. | `44` |
+| 19 | `disease_runs` | All intervals giving disease_n on the original FASTQ read. The zero-based start is inclusive and the end exclusive. A span of 132 bp divided by 3 bp gives 44 copies. | `9638-9770` |
+| 20 | `extended_n` | Largest copy count after extending each run across the boundaries while complete units continue without interruption. This check preserves the original reported count. | `44` |
+| 21 | `extended_runs` | All positions of the longest disease-specific runs after extension. Compare positions even if the maximum count is unchanged. | `9638-9770` |
+| 22 | `disease_decision` | Technical decision for the disease-specific motif. STANDARD_SUPPORT requires standard flanks. SHORT_SUPPORT uses only the short flank pair. REVIEW indicates outstanding concerns and UNRESOLVED an indeterminate result. | `SHORT_SUPPORT` |
+| 23 | `disease_count_once` | A value of 1 counts the observation as technical support for this disease interval. Keep it separate from general counts. Check attribution for additional locus verification. | `1` |
+| 24 | `disease_reasons` | Outstanding reasons for the disease decision. The example indicates that the primary flanks could not define an interval. A vertical bar separates reasons. Separate fields retain resolved flags. | `NO_PRIMARY_GAP` |
+| 25 | `resolution` | Comparison result. SAME indicates matching bounded and extended runs. ALT_EXTENDED indicates agreement after extending the comparator. SINGLE means no measurable comparator, CONFLICT a discrepancy and UNRESOLVED an indeterminate comparison. Check disease_decision separately. | `SAME` |
+| 26 | `alternate_rows` | Number of comparison rows on this read. Includes entries with different boundaries and qualifying entries at identical coordinates. | `1` |
+| 27 | `alternate_measured` | Number of comparison rows with a defined interval between flanks. A value of zero can occur even when comparison entries exist. | `1` |
+| 28 | `alternate_ids` | IDs of comparison entries on this read, separated by vertical bars. | `TR:4-3074876-3074968:4-3074876-3074968-C` |
+| 29 | `identical_ids` | IDs of comparison entries matching the primary chromosome, start and end. A dot indicates none. | `.` |
+| 30 | `alternate_flags` | Union of general review flags on the comparison entries. The original flags remain visible after reconciliation. | `CHECK_MOTIF\|OVERLAPPING_CATALOG` |
+| 31 | `other_genomic` | Other overlapping genomic entries outside the comparison group. IDENTICAL means equal coordinates, INSIDE lies within the primary interval, COVERS contains the primary interval and PARTIAL overlaps it partially. | `PARTIAL@TRExplorer:ID2` |
+| 32 | `third_overlaps` | Additional entries whose observed runs overlap the primary or comparator evidence on this read. Includes entries at distant genomic loci. | `INSIDE@TRExplorer:ID2` |
+| 33 | `unmeasured_neighbors` | Other genomic entries overlapping the primary interval without a demonstrably overlapping run or a measurable flank interval. These require review. | `TRExplorer:ID2` |
+| 34 | `rival_recheck` | Check for a second pair of flanks surrounding the same unit outside the selected read interval. CLEAR means no competitor detected and NOT_RUN means the test was skipped. | `CLEAR` |
+| 35 | `support` | Flank placement in the general analysis. BOTH indicates both length pairs, STANDARD_ONLY the 100 and 50 bp pair, and SHORT_ONLY the 25 and 20 bp pair. Conflicting or unresolved placements have separate codes. Read the final decision separately. | `SHORT_ONLY` |
+| 36 | `flank_status` | Legacy field for a fixed sequence marker check. v0.6.0 leaves it at NOT_REQUESTED. Use support for the current paired-flank result. | `NOT_REQUESTED` |
+| 37 | `flank_pure` | Legacy field for purity between fixed sequence markers. Unused in v0.6.0. Use pure_gap for the current disease-specific interval. | `.` |
+| 38 | `flank_longest_units` | Legacy field for the longest run between fixed sequence markers. Unused in v0.6.0. Use disease_n for the current bounded count. | `.` |
+| 39 | `primary_resolved_flags` | Original flags on the primary entry cleared by recounting and competition checks when the disease-specific observation gained technical support. | `OVERLAPPING_CATALOG` |
+| 40 | `alternate_resolved_flags` | Original comparison flags cleared when the disease-specific result met support criteria and resolution was SAME or ALT_EXTENDED. | `CHECK_MOTIF\|OVERLAPPING_CATALOG` |
+| 41 | `alternate_details` | JSON array with each comparison ID, original flags, decision, unit and position. When measurable, it also includes counts and positions after recounting in the disease motif. An empty array means no comparison entry. | `[]` |
+| 42 | `sizing_status` | Detailed upstream length classification. The example indicates a lower bound due to right censoring. EXACT_SPAN indicates that the upstream caller observed the full span. | `LOWER_BOUND_RIGHT_CENSORED` |
+| 43 | `terminal_side` | Side examined in the terminal search. UPSTREAM indicates lower genomic coordinates and DOWNSTREAM higher coordinates. NONE indicates neither. | `UPSTREAM` |
+| 44 | `run_check` | Test of the ends of the longest disease-specific run. BOTH_ENDS_SEEN requires a unique run of at least two units, no change after extension, and enough unambiguous sequence to rule out one further copy on each side. | `BOTH_ENDS_SEEN` |
+| 45 | `closed_n` | Disease-specific count recorded only for BOTH_ENDS_SEEN. Locus attribution needs a separate check. | `44` |
+| 46 | `closed_start` | Inclusive start of the run with both ends observed, measured from zero on the original read. | `9638` |
+| 47 | `closed_end` | Exclusive end of the run with both ends observed on the original read. Subtract closed_start to obtain the length in bases. | `9770` |
+| 48 | `pure_gap` | A value of 1 means the verified run fills the entire interval between flanks. Zero indicates additional sequence. A dot means the test was unavailable. | `1` |
+| 49 | `geometry` | Check of the CIGAR, projection, primary alignment quality and neighboring alignments. CHIMERIC indicates a candidate flag or SA tag. It cannot establish molecular chimerism. | `CLEAR` |
+| 50 | `placement` | Replays the positions and edit distances at each successful flank width. CLEAR requires identical inner boundaries and no opposite-orientation placement. | `CLEAR` |
+| 51 | `terminal_check` | Reassessment of a held terminal candidate on a temporary copy. RECHECKED means the remaining checks passed with matching counts and positions. The original support decision is retained. | `RECHECKED` |
+| 52 | `attribution` | Additional locus check. SUPPORTED_OBSERVED requires technical support and verified run ends, alignment and flank placement. TERMINAL_PROVISIONAL marks a provisional terminal result. HELD indicates insufficient evidence for attribution. | `SUPPORTED_OBSERVED` |
+| 53 | `supported_observed_n` | Count recorded only for SUPPORTED_OBSERVED. Use measurement_class to separate point estimates from lower bounds. | `44` |
+| 54 | `terminal_observed_n` | Provisional count after a terminal recheck resulting in TERMINAL_PROVISIONAL. Exclude it from technical support totals. | `44` |
+| 55 | `trial_status` | General 20 and 18 bp flank search. PAIR20_18 gives provisional boundaries. TERMINAL_EXCLUDED indicates exclusion near an alignment end. See short20_status for the disease-specific search. | `TERMINAL_EXCLUDED` |
+| 56 | `short20_status` | Outcome of the disease-specific 20 and 18 bp search. DIAGNOSTIC_ONLY gives a provisional result, ALIGNMENT_HOLD flags alignment concerns and CATALOG_CONFLICT indicates another overlapping entry. None grants automatic support. | `DIAGNOSTIC_ONLY` |
+| 57 | `short20_n` | Longest disease-specific run of at least two copies in the interval defined by identical inner boundaries at 20 and 18 bp. Review the flags before interpreting this provisional count. | `44` |
+| 58 | `short20_runs` | All intervals giving short20_n on the original read, zero-based and end-exclusive. | `9738-9870` |
+| 59 | `short20_geometry` | Alignment check for the provisional disease interval. CLEAR alone cannot grant technical support. | `CLEAR` |
+| 60 | `short20_start` | Zero-based inclusive start of the provisional interval between flanks. This can differ from the start of the longest run. | `9738` |
+| 61 | `short20_end` | Exclusive end of the provisional disease-specific interval on the original read. | `9870` |
+| 62 | `short20_marker` | Legacy fixed marker recheck field. Unused in v0.6.0. | `.` |

@@ -4,6 +4,8 @@ RNA-TR-Scout detects and characterizes tandem-repeat sequences observed in long-
 
 This guide is written for researchers who want to run the software and interpret its outputs. Internal development-stage names, validation fixture names, commit hashes, and release-audit terminology are intentionally kept out of the main workflow.
 
+The examples below request a compact report. Open `report/locus_summary.tsv` for an overview, then check `report/disease_panel.tsv`, `report/long_repeats.tsv` and `report/additional_repeats.tsv.gz`. A long candidate can lack technical support. Keep `report/read_links/` private and intact for the [optional splice analysis](../extras/splice/README.md). See the [validation scope](release/VALIDATION_v0.6.0.md) and [output definitions](outputs/index.md).
+
 ## 1. What you can start from
 
 RNA-TR-Scout currently supports two main input modes.
@@ -16,6 +18,7 @@ Provide an ONT-cDNA FASTQ file:
 rnatr-scout run \
   --fastq sample.fastq.gz \
   --sample-id SAMPLE01 \
+  --with-report --output-mode compact \
   --output-dir rnatr_SAMPLE01
 ```
 
@@ -30,6 +33,7 @@ rnatr-scout run \
   --fastq sample.fastq.gz \
   --bam sample.sorted.bam \
   --sample-id SAMPLE01 \
+  --with-report --output-mode compact \
   --output-dir rnatr_SAMPLE01
 ```
 
@@ -167,6 +171,10 @@ This distinction is important when examining loci whose biological variation is 
 
 ## 7. Output files
 
+For `--with-report` runs, open `report/locus_summary.tsv` first. See the [output guide](outputs/README.md), [all tables](outputs/index.md), [field dictionary](outputs/fields.tsv) and [three HTT examples](outputs/examples.tsv). Keep `read_links/` private and intact. The `measurements/` directory in full mode contains intermediate tables per shard. Some filenames also occur in the merged results.
+
+### Core files
+
 A normal run writes its final result package under:
 
 ```text
@@ -177,7 +185,7 @@ The five main scientific tables are described below.
 
 ### `read_evidence.tsv`
 
-This is usually the best table to start with.
+For core-only runs, start here to trace the evidence for a candidate.
 
 Each row represents evidence connecting a read to a candidate repeat locus. It contains the identifiers needed to connect that read-locus observation to repeat calls, events, segments, and interruptions in the other tables.
 
@@ -267,6 +275,7 @@ rnatr-scout run \
   --fastq sample.fastq.gz \
   --bam sample.sorted.bam \
   --sample-id SAMPLE01 \
+  --with-report --output-mode compact \
   --output-dir rnatr_SAMPLE01 \
   --resume
 ```
@@ -275,7 +284,7 @@ RNA-TR-Scout checks completed work before reusing it. Re-running `--resume` on a
 
 ## 11. Current tested scope
 
-The current standard setup has been tested end-to-end for:
+The v0.5.0 baseline was tested end to end for the following conditions. The new report layer has a [separate validation record](release/VALIDATION_v0.6.0.md).
 
 - Oxford Nanopore cDNA long-read RNA sequencing
 - Linux x86-64
@@ -287,7 +296,7 @@ The current standard setup has been tested end-to-end for:
 - automatic Core CPU/RAM-aware scheduling
 - interrupted-run resume
 
-The workflow has been reproduced on more than one Linux x86-64 computer with reproducible scientific outputs for the test data used during development. An independent second computer has also completed a fresh source checkout, fresh isolated environment creation, network reference/catalog installation, automatic Core resource selection, exact scientific-output validation, and second-resume no-op.
+The baseline workflow was reproduced on more than one Linux x86-64 computer with reproducible scientific outputs for the test data used during development. An independent second computer has also completed a fresh source checkout, fresh isolated environment creation, network reference/catalog installation, automatic Core resource selection, exact scientific-output validation, and second-resume no-op.
 
 This does not imply that every operating system, processor architecture, sequencing platform, reference build, mapping workflow, or custom catalog has been tested.
 

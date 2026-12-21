@@ -15,6 +15,10 @@ The operational SSOT is maintained as a local SQLite database. Version-controlle
 
 The Stage15/Stage16 development scripts and stage-specific documents retained in this repository are primarily **historical development, validation, reproducibility, and release evidence**. They are not the default entry point for the current implementation.
 
+## Development output reference
+
+The [output guide](docs/outputs/README.md) explains flank widths, support rules, and the distinction between reporting and counting. Update the [field dictionary](docs/outputs/fields.tsv) whenever a schema or decision changes. Check the headers with `docs/outputs/check_headers.py`.
+
 ## Biology development
 
 Start from the published frozen Core result package rather than modifying the five Core tables in place.
