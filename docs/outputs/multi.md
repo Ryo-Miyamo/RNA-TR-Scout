@@ -33,11 +33,11 @@ Each row of `multisegment_review.tsv.gz` describes one event retained upstream w
 | Intervening bases, `gap_bp` | 250 − 136 | 114 bp |
 | Longest continuous run when the flanks enclose both segments, `native_bp` | 12 × 3 | 36 bp |
 
-Dividing 180 bp by three would count the intervening sequence as part of a 60-copy repeat. The two runs contain 22 copies in total, but only 12 occur consecutively in the longer run. The interruption occupies 114 of 180 bases, so `cohort=GT50`. Exactly 50% falls in `LE50`. An event without a resolved outer length receives `NO_EXACT`. This classification alone never removes support.
+Dividing 180 bp by three would count the intervening sequence as part of a 60-copy repeat. The two runs contain 22 copies in total, but only 12 occur consecutively in the longer run. The interruption occupies 114 of 180 bases, so `cohort=GT50`. Exactly 50% falls in `LE50`. An event without a resolved outer length receives `NO_EXACT`. This classification leaves the quality assessment unchanged.
 
 ### Check the location of a measured run
 
-The four link fields compare runs to the same upstream components. Use `native_link` for the general measurement, `disease_link` for the disease-specific measurement, `screen_link` for the broader search and `display_link` for the long-repeat list. A single shared base counts as overlap.
+The four link fields compare runs to the same upstream components. Use `native_link` for the general measurement, `specified_link` for the longest run of the specified motif, `screen_link` for the broader search and `display_link` for the long-repeat list. A single shared base counts as overlap.
 
 | Value | Interpretation |
 |---|---|
@@ -51,17 +51,17 @@ When several runs tie for the maximum length, the table joins distinct relations
 
 ### Use the priority review table
 
-`priority_review.tsv` contains general support rows meeting at least one of the four criteria below (`review_general_support=1`). Look up `evidence_id` in the multi-segment table for more detail. This table prioritizes technical checks and has no diagnostic ranking.
+`priority_review.tsv` lists general measurements that passed quality checks and meet at least one of the four criteria below (`review_general_support=1`). Look up `evidence_id` in the multi-segment table for more detail. This table prioritizes technical checks and has no diagnostic ranking.
 
 | Reason | What to inspect |
 |---|---|
 | `MOTIF_REVERSED` | The event contains distinguishable reverse-complement units, such as CAG and CTG, even after allowing for phase shifts. |
 | `OPPOSITE_TARGET_REVISIT` | Disjoint portions of the read align to a shared target base on opposite strands. |
-| `CHECK_SUPPORTED_POSITION` | The supported general run has a relationship other than `ONE_PART`. |
-| `CHECK_SUPPORTED_ENDS` | The supported general run failed to obtain `BOTH_ENDS_SEEN` on rechecking. |
+| `CHECK_SUPPORTED_POSITION` | The general run passed quality checks but has a relationship other than `ONE_PART`. |
+| `CHECK_SUPPORTED_ENDS` | The general run passed quality checks but failed to obtain `BOTH_ENDS_SEEN` on rechecking. |
 
 `OPPOSITE_PARTS` adds evidence that separate original segments participate in the opposite-strand alignment. `CHECK_DISPLAY_POSITION` identifies a positional concern about the displayed long run. That reason alone does not put a row in priority review.
 
 The alignment checks include secondary and supplementary records without a MAPQ cutoff. Read `aln_status` first. An incomplete check with a zero flag cannot rule out a reversal. Opposite-strand alignments alone cannot establish that a read is a fold-back chimera.
 
-The review preserves the original decisions and counts. `review_table` describes membership **before** the additional check. A value of zero can still lead to a new copy with `review_copy=1` in the final review table. Do not add this copy to the support count. Check `disease_count_once` and `disease_attribution` separately for the disease-specific assessment.
+The review preserves the original decisions and counts. `review_table` describes membership **before** the additional check. A value of zero can still lead to a new copy with `review_copy=1` in the final review table. Do not count this copy again. Check `specified_count_once` and `specified_attribution` separately for the assessment of the specified motif.

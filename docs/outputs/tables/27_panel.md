@@ -11,10 +11,10 @@ Columns follow the file order, starting at 1. Examples are independent values. I
 | 1 | `primary_id` | STRchive interval identifier. A gene can have multiple registered intervals. | `DM1_DMPK` |
 | 2 | `gene` | Gene symbol for the registered interval. | `DMPK` |
 | 3 | `transcript` | Reference transcript used to number exons. This identifier does not establish the full isoform of the read. | `ENST00000291270.9` |
-| 4 | `motif_tx` | Repeat unit in transcript orientation. Corresponds to disease_motif_tx in reads.tsv.gz. | `CTG` |
+| 4 | `motif_tx` | Repeat unit in transcript orientation. Corresponds to specified_motif_tx in reads.tsv.gz. | `CTG` |
 | 5 | `has_reference` | Equals 1 if the reference transcript exons are available. With 0, no junction at this interval qualifies for comparison. | `1` |
-| 6 | `read_target_pairs` | Number of disease measurement rows for this interval. Each read contributes at most once per interval. | `121` |
-| 7 | `numeric_supported` | Number of pairs with technical support in the parent report (disease_count_once equal to 1). | `34` |
+| 6 | `read_target_pairs` | Number of rows in specified_motif_measurements.tsv.gz for this interval. Each read contributes at most once per interval. | `121` |
+| 7 | `numeric_qc_pass` | Number of pairs with a passing quality assessment in the parent report (specified_count_once equal to 1). | `34` |
 | 8 | `observed_point` | Number of point estimates passing locus attribution. Excludes lower bounds. | `22` |
 | 9 | `aligned_point` | Number of pairs with numeric analysis_n after reference and alignment checks. Pairs without a junction may qualify. | `22` |
 | 10 | `with_N` | Number of pairs with at least one CIGAR N, including excluded pairs. | `84` |

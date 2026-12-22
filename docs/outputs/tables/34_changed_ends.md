@@ -9,10 +9,10 @@ Columns follow the file order, starting at 1. Examples are independent values. I
 | No. | Column | Definition and conditions | Example |
 |---:|---|---|---|
 | 1 | `measurement_class` | Upstream sizing category. EXACT_SPAN gives POINT. Any sizing label containing LOWER_BOUND gives LOWER_BOUND. Other labels give OTHER. Endpoint checks preserve this category. | `LOWER_BOUND` |
-| 2 | `decision` | General call status. STANDARD_SUPPORT and SHORT_SUPPORT indicate technical support using standard or short flanks. REVIEW requires inspection. UNRESOLVED means neither flank test established the interval. | `SHORT_SUPPORT` |
+| 2 | `decision` | General call status. STANDARD_SUPPORT and SHORT_SUPPORT indicate that the measurement passed quality checks using standard or short flanks. REVIEW requires inspection. UNRESOLVED means neither flank test established the interval. | `SHORT_SUPPORT` |
 | 3 | `change` | Change after extending all runs in the gap. NEW_TIE indicates multiple maxima after extension. OTHER_RUN means the new maximum shares no bases with the previous maximum. | `OTHER_RUN` |
 | 4 | `n_before` | Longest general count restricted to the interval between the flanks. | `44` |
-| 5 | `n_after` | Longest count after extending every continuous run in both directions and selecting the maximum again. The original support decision is retained. | `46` |
+| 5 | `n_after` | Longest count after extending every continuous run in both directions and selecting the maximum again. The original quality assessment is retained. | `46` |
 | 6 | `split_class` | Summary of other primary and supplementary alignments. NO_SA means only the primary alignment was found, without an SA tag or a chimerism flag. Secondary alignments are handled separately. | `NO_SA` |
 | 7 | `split_overlap` | Which parts of the read overlap other primary or supplementary alignments. The check covers the repeat and 20 bp on either side. REPEAT_ONLY means overlap restricted to the repeat. | `REPEAT_ONLY` |
 | 8 | `split_orientation` | Orientation of other primary or supplementary alignments relative to the selected alignment. Prioritizes those hitting the repeat or its 20 bp flanks. Otherwise summarizes all other eligible alignments. | `OPPOSITE` |

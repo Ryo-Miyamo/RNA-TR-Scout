@@ -71,10 +71,10 @@ def _fetch(stream, entry, start, end):
 
 
 def reference_flanks(r, fa_stream, index):
-    """Read each flank within the selected block, longest of 100, 30 or 25 bp.
+    """Read each flank within the selected block, 100 bp or the short 20 bp.
 
     fa_stream is a seekable FASTA stream opened in binary mode. No flank
-    is returned if either side has fewer than 25 available bases.
+    is returned if either side has fewer than 20 available bases.
     """
     strand = r['strand']
     entry = index[r['target_chrom']]
@@ -85,12 +85,11 @@ def reference_flanks(r, fa_stream, index):
         return '', '', 'BLOCK_SHORT'
     start, end = int(r['selected_block_start']), int(r['selected_block_end'])
     l, h = a - max(0, start), min(entry[0], end) - b
-    if min(l, h) < 25:
+    if min(l, h) < 20:
         return '', '', 'BLOCK_SHORT'
-    def width(n):
-        return 100 if n >= 100 else 30 if n >= 30 else 25
-    left = _fetch(fa_stream, entry, a-width(l), a)
-    right = _fetch(fa_stream, entry, b, b+width(h))
+    width = 100 if min(l,h)>=100 else 20
+    left = _fetch(fa_stream, entry, a-width, a)
+    right = _fetch(fa_stream, entry, b, b+width)
     if set(left+right) - set('ACGT'):
         return '', '', 'AMBIGUOUS_REFERENCE'
     if strand == '-':

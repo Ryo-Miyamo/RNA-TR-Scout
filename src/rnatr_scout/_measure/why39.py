@@ -1,5 +1,5 @@
 """Anonymous technical breakdown of dev8 UNRESOLVED rows. WIDE/NARROW are
-100/50 bp (standard), 25/20 bp (short). Grouping labels are not diagnoses.
+100/50 bp (standard), 20 bp (short). Grouping labels are not diagnoses.
 """
 from collections import Counter
 from pathlib import Path

@@ -7,7 +7,7 @@ if __package__:
 else:
     import rnatr_units as units
 NON_DNA = re.compile('[^ACGT]')
-SCALES = {100:50,30:20,25:20}
+SCALES = {100:50,30:20,25:20,20:20}
 
 def distances(p,s):
     # Bit-parallel Levenshtein; free prefix of s, end-exclusive position for every score.
@@ -97,9 +97,8 @@ def _range(seq,u,a,b):
     return [(x+a,y+a) for x,y in hits]
 
 def assess(seq,r,left,right,reason='OK'):
-    """An interval is supported only if both lengths pass and agree. Count
-    maximal whole copies strictly inside it, even for nonprojected runs.
-    Short-arm placements are separately labelled exploratory.
+    """The standard branch compares 100 and 50 bp. The short branch
+    places 20 bp once. Its two legacy slots mirror that single observation.
     """
     p,q=(int(r[c]) for c in units.BOUNDS[:2])
     if not 0<=p<q<=len(seq):raise ValueError('Invalid projection')
@@ -124,6 +123,10 @@ def assess(seq,r,left,right,reason='OK'):
     if NON_DNA.search(left+right):return end('AMBIGUOUS_REFERENCE')
     rev=seq[::-1]
     for label,l,rgt in [('wide',left,right),('narrow',left[-SCALES[len(left)]:],right[:SCALES[len(right)]])]:
+        if label == 'narrow' and len(left)==len(right)==20:
+            for key in ('status','start','end','left_ed','right_ed'):
+                ans['narrow_'+key] = ans['wide_'+key]
+            continue
         status,x,y,ed1,ed2=_place(l,rgt,seq,rev)
         if status=='PLACED' and (x>=q or y<=p):status='OFF_PROJECTION'
         ans.update({label+'_'+key:v for key,v in zip(('status','start','end','left_ed','right_ed'),(status,x,y,ed1,ed2))})
@@ -158,7 +161,7 @@ def pair_test(seq,r,left,right,reason='OK'):
     Two compatible branches use the standard one as a coordinate convention.
     """
     full=assess(seq,r,left,right,reason) if reason!='OK' or len(left)==len(right)==100 else assess(seq,r,'','','BLOCK_SHORT')
-    short=assess(seq,r,left[-25:],right[:25],reason)
+    short=assess(seq,r,left[-20:],right[:20],reason)
     a,b=[w['pair_status']=='PAIRED' for w in (full,short)]
     picked=full if a else short if b else None
     tag='STANDARD_ONLY' if a else 'SHORT_ONLY' if b else 'UNRESOLVED'
@@ -173,7 +176,7 @@ def pair_test(seq,r,left,right,reason='OK'):
         # Two possible molecular orientations on the same read are a warning.
         # A projection is not required for the rival, and no rival is substituted.
         rev={**r,'projected_target_read_start':0,'projected_target_read_end':len(seq)}
-        for width in ([25,100] if len(left)==len(right)==100 else [25]):
+        for width in ([20,100] if len(left)==len(right)==100 else [20]):
             other=assess(seq,rev,units.rc(right[:width]),units.rc(left[-width:]))
             if other['pair_status']=='PAIRED':
                 opposite=1

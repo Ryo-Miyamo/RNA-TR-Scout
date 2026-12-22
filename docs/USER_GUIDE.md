@@ -4,7 +4,9 @@ RNA-TR-Scout detects and characterizes tandem-repeat sequences observed in long-
 
 This guide is written for researchers who want to run the software and interpret its outputs. Internal development-stage names, validation fixture names, commit hashes, and release-audit terminology are intentionally kept out of the main workflow.
 
-The examples below request a compact report. Open `report/locus_summary.tsv` for an overview, then check `report/disease_panel.tsv`, `report/long_repeats.tsv` and `report/additional_repeats.tsv.gz`. A long candidate can lack technical support. Keep `report/read_links/` private and intact for the [optional splice analysis](../extras/splice/README.md). See the [validation scope](release/VALIDATION_v0.6.0.md) and [output definitions](outputs/index.md).
+The examples below request a compact report. Both modes automatically generate [repeat structure tables](../extras/repeat_structure/README.md) in `report/structure/`. Open `report/locus_summary.tsv` for an overview, then check `report/specified_motif_panel.tsv`, `report/long_repeats.tsv` and `report/additional_repeats.tsv.gz`. A long candidate can fail the quality checks. Keep `report/read_links/` private and intact for the [optional splice analysis](../extras/splice/README.md). See the [validation scope](release/VALIDATION_v0.6.0.md) and [output definitions](outputs/index.md).
+
+The **longest uninterrupted repeat count** (`specified_repeat_count`) is the maximum number of consecutive complete copies of the specified motif in the measurement interval. If several runs tie for the maximum, `specified_runs` lists all their positions. For example, eight CAG copies, one CAA and eight more CAG copies give a count of eight at two positions. See the [worked example](outputs/disease.md) for the corresponding quality flags.
 
 ## 1. What you can start from
 

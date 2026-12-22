@@ -11,8 +11,8 @@ Columns follow the file order, starting at 1. Examples are independent values. I
 | 1 | `method` | Recheck strategy. SPLICE rebuilds flanks across splice junctions using the alignment. ONE_WEAK uses a longer flank on the weakly matching side. | `SPLICE` |
 | 2 | `prev_trial` | Value of trial_status before the additional search. This is the initial restricted 20/18 bp check. The broader check is recorded in short20_status. | `NOT_TARGETED` |
 | 3 | `geometry` | Relation of the target to the original alignment block before rechecking. Corresponds to block_geometry in the original record. | `SPLICE_EDGE` |
-| 4 | `short20_status` | Result of the general 20/18 bp recheck. DIAGNOSTIC_ONLY indicates a provisional count that passed the conflict checks. This step cannot confer support. | `DIAGNOSTIC_ONLY` |
-| 5 | `outcome` | Recheck conclusion. NEW_REVIEW flags a new candidate for inspection. SAME_AS_20 indicates agreement with the 20/18 bp positions. Neither outcome adds technical support. | `NEW_REVIEW` |
+| 4 | `short20_status` | Result of the general 20/18 bp recheck. DIAGNOSTIC_ONLY indicates a provisional count that passed the conflict checks. This step leaves the original quality assessment unchanged. | `DIAGNOSTIC_ONLY` |
+| 5 | `outcome` | Recheck conclusion. NEW_REVIEW flags a new candidate for inspection. SAME_AS_20 indicates agreement with the 20/18 bp positions. Neither outcome changes the original quality assessment. | `NEW_REVIEW` |
 | 6 | `split_class` | Summary of other primary and supplementary alignments. NO_SA means only the primary alignment was found, without an SA tag or a chimerism flag. Secondary alignments are handled separately. | `NO_SA` |
 | 7 | `split_overlap` | Which parts of the read overlap other primary or supplementary alignments. The check covers the repeat and 20 bp on either side. REPEAT_ONLY means overlap restricted to the repeat. | `REPEAT_ONLY` |
 | 8 | `split_orientation` | Orientation of other primary or supplementary alignments relative to the selected alignment. Prioritizes those hitting the repeat or its 20 bp flanks. Otherwise summarizes all other eligible alignments. | `OPPOSITE` |

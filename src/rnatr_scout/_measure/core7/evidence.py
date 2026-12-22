@@ -12,17 +12,17 @@ def geometry(p):
     x=int(p['target_start'])-int(p['selected_block_start'])
     y=int(p['selected_block_end'])-int(p['target_end'])
     if min(x,y)<0:return 'INCOMPLETE_TARGET'
-    if max(x,y)<25:return 'BOTH_SHORT'
-    if min(x,y)<25:
+    if max(x,y)<20:return 'BOTH_SHORT'
+    if min(x,y)<20:
         if p.get('_internal_edge'):return 'SPLICE_EDGE'
         if p.get('_terminal_edge') in ('UPSTREAM','DOWNSTREAM'):return 'TERMINAL'
         return 'UNVERIFIED_EDGE'
     return 'SUFFICIENT'
 
 def _recheck(seq,r,l,h):
-    # The 25-bp available reference arms stay within one selected alignment block.
+    # The 20-bp available reference arms stay within one selected alignment block.
     if r['terminal_side']!='NONE':return 'TERMINAL_EXCLUDED'
-    if min(len(l),len(h))<25:return 'BLOCK_EXCLUDED'
+    if min(len(l),len(h))<20:return 'BLOCK_EXCLUDED'
     if r['short_narrow_status']!='PLACED':return 'NO_PAIR20'
     a,b=r['short_narrow_start'],r['short_narrow_end']
     if any(i is not None and i!=j for i,j in

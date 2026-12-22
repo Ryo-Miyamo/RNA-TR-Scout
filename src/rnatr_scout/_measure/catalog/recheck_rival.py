@@ -17,8 +17,8 @@ PAIRS = Path(__file__).with_name('catalog_pairs.tsv')
 REF_SHA = '4db94040aad008c2a6cc1687f8060a3ab3001552b09c5744214bcd6bbe8a4c79'
 ARMS_SHA = '69927cd76e9aec909771bc1f65e374b3d77ac941419c23405c43676dfb8c51e4'
 MODULES = {
-    'rival_arms': 'ccf8f83c0543297fbc1c59a62eb3c8d096863e1f6c8fd84ef9f4856b9d8cf687',
-    'flank_core': '10eb906a667db9533dcdec057878dc365a6518991da30b4c6817fc7d36628e2a',
+    'rival_arms': 'f11e12790ca7bcb40a2fb90a4223af6f44f3ccb18351a1964ecff4552753f500',
+    'flank_core': '5ff34d70235d72cc9434cbb9f18836647796be14605664fbb419ecf84eb7fbac',
     'rnatr_units': 'c4f959905f29644b517db6201bf722e908344482a0ee6f05c78cdb40fe2fe066',
 }
 FIELDS = 'assembly gene motif chrom primary_source primary_id start end'.split()

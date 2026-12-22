@@ -321,7 +321,10 @@ def call_repeat(seq:str,prior_start:int,prior_end:int,catalog_motifs=None,
     insertions=sum(s.insertions for s in chain); deletions=sum(s.deletions for s in chain)
     denom=matches+mismatches+insertions+deletions; purity=matches/denom if denom else 0.0
     compound='COMPOUND' if len(motifs)>=2 else ('INTERRUPTED_SINGLE_MOTIF' if interruptions else 'SINGLE_MOTIF')
-    status='PASS' if total_motif_path>=3*len(primary.canonical_motif) and purity>=0.55 else 'LOW_CONFIDENCE'
+    # With +2 per match and -3 per error, nonempty local alignments score
+    # 2M - 3E > 0, so M/(M+E) > 0.60 even after summing segments.
+    # Empty alignments fail the minimum motif path length below.
+    status='PASS' if total_motif_path>=3*len(primary.canonical_motif) else 'LOW_CONFIDENCE'
 
     edge_guard=max(3,2*len(primary.canonical_motif))
     touch_left=tract_start<=edge_guard

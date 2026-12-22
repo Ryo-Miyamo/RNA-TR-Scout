@@ -219,7 +219,7 @@ def assemble(root, raw, split, dest, jobs=1, *, expected=None, provenance=None,
             _merge_long(parts, full / fj.LONG, stage / fj.LONG, totals["long"])
             log("Comparing with the direct FASTQ screen")
             screen = rawjoin.build(raw, full / fj.LONG, stage)
-            log("Checking general and disease locus summaries, point estimates and lower bounds")
+            log("Checking general and specified-motif summaries, point estimates and lower bounds")
             folder = base / "loci"
             folder.mkdir()
             loci = locusview.build(full, folder)

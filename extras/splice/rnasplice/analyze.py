@@ -3,17 +3,18 @@ from collections import Counter, defaultdict
 import re
 
 from .cigar import parse_segment
-from .inputs import BASE, MEAS, require
+from .inputs import BASE, MEAS, COUNT_FIELDS, require
 
 LINKS = 'projection_id alignment_id chrom mapq transcript tx_strand'.split()
-READ = BASE + MEAS + LINKS + ('analysis_n pair_flags n_junctions n_pass n_skip n_unregistered '
+READ = BASE + MEAS + ['specified_class', 'specified_basis', 'sizing_status'] + COUNT_FIELDS + LINKS + (
+                              'analysis_n pair_flags n_junctions n_pass n_skip n_unregistered '
                               'junction_path strict_skip strict_unregistered junction_sides pass_side').split()
 SITE = ('left0 right0 donor0 acceptor0 donor_label acceptor_label reference_event '
         'skipped_exons annotation').split()
-EVENT = (BASE + 'primary_id gene disease_motif_tx disease_n analysis_n disease_decision attribution '
+EVENT = (BASE + 'primary_id gene specified_motif_tx specified_repeat_count analysis_n specified_decision attribution count_status '
          .split() + LINKS + ['order'] + SITE +
          'left_anchor right_anchor pair_flags junction_flags pass_joint repeat_side'.split())
-COUNTS = ('read_target_pairs numeric_supported observed_point aligned_point with_N '
+COUNTS = ('read_target_pairs numeric_qc_pass observed_point aligned_point observed_count_only aligned_count_only with_N '
           'with_pass_link with_pass_skip with_pass_skip_known with_pass_skip_unregistered '
           'with_pass_unregistered with_pass_new_site no_N repeat_intersects_N '
           'with_pass_upstream_only with_pass_downstream_only with_pass_both').split()
@@ -38,10 +39,39 @@ def repeat_side(cat, left0, right0):
     return 'OVERLAP'
 
 
-def _geometry(a, p, spans, junctions):
+def _same_block(ops, a, p, run):
+    """Check the accepted run in the genomic alignment block containing the target."""
+    x, y = run
+    if a['strand'] == '-':
+        length = int(p['read_length_bp'])
+        x, y = length - y, length - x
+    lo, hi = int(p['target_start']), int(p['target_end'])
+    ref_start = ref = int(a['ref_start'])
+    query_start = query = 0
+    for n, op in ops:
+        if op == 'N':
+            if ref_start <= lo < hi <= ref:
+                return query_start <= x < y <= query
+            ref += n
+            ref_start, query_start = ref, query
+        else:
+            if op in 'MD=X':
+                ref += n
+            if op in 'MIS=X':
+                query += n
+    return ref_start <= lo < hi <= ref and query_start <= x < y <= query
+
+
+def _geometry(a, p, spans, junctions, count_only=False, verified_tie=False):
     length = int(p['read_length_bp'])
     ops = [(int(n), op) for n, op in re.findall(r'([0-9]+)([A-Z=])', a['cigar'])]
     require(sum(n for n, op in ops if op in 'MISH=X') == length, 'CIGAR and read length disagree')
+    flags = []
+    if count_only:
+        if len(spans) != 1 and not verified_tie:
+            flags.append('TIED_CONSENSUS_RUNS')
+        elif 'H' in a['cigar'] or not spans or any(not _same_block(ops, a, p, pos) for pos in spans):
+            flags.append('CONSENSUS_OUTSIDE_BLOCK')
     if a['strand'] == '-':
         ops.reverse()
     def clip(items):
@@ -53,7 +83,6 @@ def _geometry(a, p, spans, junctions):
         return k
     x, y = clip(ops), length - clip(reversed(ops))
     lo, hi = int(p['target_start']), int(p['target_end'])
-    flags = []
     if any(u < x or v > y for u, v in spans):
         flags.append('REPEAT_CLIPPED')
     if not (int(a['ref_start']) <= lo < hi <= int(a['ref_end'])):
@@ -66,20 +95,27 @@ def _geometry(a, p, spans, junctions):
 def record(m, p, a, model, anchor, mapq):
     target = m['primary_id']
     cat = model.catalog[target]
-    js, flags = parse_segment(a, anchor, mapq)
-    flags += _geometry(a, p, m['_spans'], js)
+    count_only = m.get('count_status') == 'COUNT_ONLY'
+    js, flags = parse_segment(a, anchor, max(20, mapq) if count_only else mapq)
+    flags += _geometry(a, p, m['_spans'], js, count_only, m.get('consensus_status') == 'TIED_MAXIMA')
     if not model.exons(target):
         flags.append('NO_REFERENCE')
-    if m['disease_count_once'] != '1':
-        flags.append('REPEAT_' + m['disease_decision'])
-    elif m['attribution'] != 'SUPPORTED_OBSERVED':
-        flags.append('ATTRIBUTION_HELD')
-    if m['measurement_class'] != 'POINT':
-        flags.append('NOT_POINT')
+    effective = m.get('specified_class', m['measurement_class'])
+    if not count_only:
+        if m['specified_count_once'] != '1':
+            flags.append('REPEAT_' + m['specified_decision'])
+        elif m['attribution'] != 'SUPPORTED_OBSERVED':
+            flags.append('ATTRIBUTION_HELD')
+        if effective != 'POINT':
+            flags.append('NOT_POINT')
     result = {k:m[k] for k in BASE+MEAS}
+    result.update({k:m.get(k, '.') for k in COUNT_FIELDS})
+    result.update(specified_class=effective, specified_basis=m.get('specified_basis', 'LEGACY_MEASUREMENT_CLASS'),
+                  sizing_status=m.get('sizing_status', '.'))
     result.update(projection_id=p['projection_id'], alignment_id=a['alignment_id'],
                   chrom=a['chrom'], mapq=a['mapq'], transcript=cat['transcript'], tx_strand=cat['strand'],
-                  analysis_n=m['disease_n'] if not flags else '.', pair_flags=packed(flags))
+                  analysis_n=m.get('accepted_count', m['specified_repeat_count']) if not flags else '.',
+                  pair_flags=packed(flags))
     if cat['strand'] == '-':
         js.reverse()
     links, path, skips, novel = [], [], [], []
@@ -124,9 +160,12 @@ class Summary:
         t = r['primary_id']
         c = self.totals[t]
         c['read_target_pairs'] += 1
-        c['numeric_supported'] += int(r['disease_count_once'])
-        c['observed_point'] += int(r['attribution']=='SUPPORTED_OBSERVED' and r['measurement_class']=='POINT')
-        c['aligned_point'] += int(r['analysis_n'] != '.')
+        c['numeric_qc_pass'] += int(r['specified_count_once'])
+        c['observed_point'] += int(r['attribution']=='SUPPORTED_OBSERVED' and r['specified_class']=='POINT')
+        count_only = r['count_status'] == 'COUNT_ONLY'
+        c['observed_count_only'] += int(count_only)
+        c['aligned_count_only'] += int(count_only and r['analysis_n'] != '.')
+        c['aligned_point'] += int(not count_only and r['analysis_n'] != '.')
         c['with_N' if links else 'no_N'] += 1
         c['repeat_intersects_N'] += int('TARGET_INTERSECTS_N' in r['pair_flags'])
         usable = [v for v in links if v['pass_joint']]

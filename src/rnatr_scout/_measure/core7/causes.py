@@ -1,10 +1,8 @@
 """Diagnostic labels for dev5 flank-placement failures, with a dev4 aggregate reader.
 
 A candidate only enters this tally if neither width arm produced a pair.
-We use the recorded short (25/20 bp) branch as the common diagnostic and
-retain the standard (100/50 bp) status separately. The labels WIDE
-and NARROW refer to the 25 and 20 bp checks within that branch. When both
-checks fail, the recorded status describes the 25 bp failure first.
+We use the recorded short (20 bp) branch as the common diagnostic and
+retain the standard (100/50 bp) status separately. WIDE and NARROW are compatibility labels for one 20 bp search.
 No label proves a biological cause or changes support, coordinates or rank.
 """
 from collections import Counter

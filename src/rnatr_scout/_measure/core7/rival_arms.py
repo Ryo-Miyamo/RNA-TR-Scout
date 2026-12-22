@@ -19,6 +19,7 @@ def _consistent(arm,short,seq):
     wide=set(_endpoints(arm,seq))
     if not wide:
         return set()
+    if len(arm)==short:return wide
     thin=set(_endpoints(arm[-short:],seq))
     return {x for x in wide if any(y in thin for y in range(x-2,x+3))}
 
@@ -50,7 +51,7 @@ def has_rival(seq,row,left,right):
     status=row['decision']
     if status not in ('SHORT_SUPPORT','STANDARD_SUPPORT'):
         return False
-    width,narrow=(100,50) if status=='STANDARD_SUPPORT' else (25,20)
+    width,narrow=(100,50) if status=='STANDARD_SUPPORT' else (20,20)
     a,b=int(row['gap_start']),int(row['gap_end'])
     if min(len(left),len(right))<width or not 0<=a<b<=len(seq):
         raise ValueError('invalid supported flank geometry')
@@ -93,7 +94,7 @@ def _weaker_pair(s,unit,l,r,narrow):
 def veto(seq,row,left,right):
     if row['decision'] not in ('SHORT_SUPPORT','STANDARD_SUPPORT'):return 'NONE'
     if has_rival(seq,row,left,right):return 'RIVAL_FLANK_PAIR'
-    w,n=(100,50) if row['decision']=='STANDARD_SUPPORT' else (25,20)
+    w,n=(100,50) if row['decision']=='STANDARD_SUPPORT' else (20,20)
     for s in (seq[:row['gap_start']],seq[row['gap_end']:]):
         if _weaker_pair(s,row['raw_unit'],left[-w:],right[:w],n):return 'RIVAL_LOWER_IDENTITY'
     return 'NONE'

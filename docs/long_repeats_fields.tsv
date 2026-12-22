@@ -6,51 +6,51 @@ target_chrom	Reference chromosome in GRCh38. For example, chr4 denotes chromosom
 target_start	Zero-based, inclusive start of the target on the reference genome. Read coordinates appear in flag_runs.	3074876
 target_end	Exclusive end of the genomic target. Subtract target_start to obtain the length of the catalog interval in bp.	3074933
 flag_bp	Length of one displayed uninterrupted run in bp. Multiply flag_n by the length of flag_read_unit. Interruptions and separate runs are excluded.	132
-flag_n	Number of complete consecutive copies in the displayed run. The list can include unsupported observations. Check flag_source and flag_evidence before counting a result.	44
+flag_n	Number of complete consecutive copies in the displayed run. The list can include observations that did not pass quality checks. Check flag_source and flag_evidence before counting a result.	44
 flag_read_unit	Motif as it appears in the original read. A reference CAG motif appears as CTG in a reverse alignment.	CTG
-flag_source	Method that supplied the displayed value. For example, DISEASE_GAP counts complete copies of the disease-specific motif between the inner ends of the flanks. Other sources include extensions, retries and sequence screens.	DISEASE_GAP
+flag_source	Method that supplied the displayed value. For example, SPECIFIED_GAP gives the longest uninterrupted repeat count for the specified motif between the flanks. Other sources include extensions, retries and sequence screens.	SPECIFIED_GAP
 flag_runs	Locations of the displayed run on the original read. Each interval includes its zero-based start and excludes its end. Multiple locations separated by semicolons indicate tied runs from that source. Each has the stated length.	9638-9770
-flag_evidence	SUPPORTED_CALL requires DISEASE_GAP with disease_count_once=1 or NATIVE_GAP with count_once=1. REVIEW_ONLY marks an uncounted result between flanks. DIAGNOSTIC identifies a supplementary measurement and SCREEN_ONLY a sequence screen.	SUPPORTED_CALL
+flag_evidence	QC_PASS requires SPECIFIED_GAP with specified_count_once=1 or NATIVE_GAP with count_once=1. REVIEW_ONLY marks an uncounted result between flanks. DIAGNOSTIC identifies a supplementary measurement and SCREEN_ONLY a sequence screen.	QC_PASS
 shared_read_span	Whether another listed catalog entry uses at least one of the same read bases. NONE means no such entry. OVERLAPPING and DISTINCT describe overlapping and disjoint genomic targets, respectively. Both labels can occur.	OVERLAPPING
 overlapping_targets	Number of other distinct catalog and interval ID pairs that share bases with the displayed run on this read. This count is limited to entries on the long-repeat list.	1
 best_alignment_class	Alignment selected for this target. Possible values are primary, secondary and supplementary. A primary alignment can coexist with other alignments.	primary
-best_mapq	Mapping quality of the selected alignment. Disease-specific support requires a primary alignment with MAPQ from 20 through 254. MAPQ measures placement confidence, independently of repeat counts and base qualities.	60
-decision	General assessment. STANDARD_SUPPORT uses the 100 and 50 bp flank pair. SHORT_SUPPORT uses the 25 and 20 bp pair when only that pair qualifies. REVIEW requires inspection. UNRESOLVED means the interval could not be established.	REVIEW
-count_once	A value of 1 selects this row for the general support count. Supported rows with the same read, genomic interval, strand, canonical motif and run positions are counted once. Zero includes withheld calls and suppressed duplicates.	0
-disease_decision	Assessment after recounting with the specified disease motif. Support requires a primary alignment with MAPQ 20–254, a unique run of at least two units, stable count and position across flank widths and extension, and no remaining conflicts. SHORT_SUPPORT uses only the 25 and 20 bp pair.	SHORT_SUPPORT
-disease_count_once	A value of 1 includes the row in the disease-specific support count. If count_once is also 1, the same read contributes to two separate summaries. Never add those counts to obtain a read total.	1
+best_mapq	Mapping quality of the selected alignment. To pass quality checks for the specified motif, a read requires a primary alignment with MAPQ from 20 through 254. MAPQ measures placement confidence, independently of repeat counts and base qualities.	60
+decision	General assessment. PASS_STANDARD uses the 100 and 50 bp flank pair. PASS_SHORT uses the 25 and 20 bp pair when only that pair qualifies. REVIEW requires inspection. UNRESOLVED means the interval could not be established.	REVIEW
+count_once	A value of 1 counts this read once in the general tally. Rows passing quality checks with the same read, genomic interval, strand, canonical motif and run positions count only once. Zero includes withheld calls and suppressed duplicates.	0
+specified_decision	Assessment after recounting with the specified motif. Passing requires a primary alignment with MAPQ 20–254, a unique run of at least two units, stable count and position across flank widths and extension, and no remaining conflicts. PASS_SHORT uses only the 25 and 20 bp pair.	PASS_SHORT
+specified_count_once	A value of 1 includes the row in the number of reads that passed quality checks for the specified motif. If count_once is also 1, the same read contributes to two separate summaries. Never add those counts to obtain a read total.	1
 measurement_class	Length classification inherited from the upstream sizing_status. POINT denotes a point estimate and LOWER_BOUND a minimum span. The later test for complete run ends is separate.	LOWER_BOUND
 raw_unit	Complete motif used for general counting, in original read orientation. The displayed flag_read_unit can differ when a different measurement supplies the listed value.	CTG
-run_units	Longest uninterrupted run of complete general motif copies between the flanks. Different motif phases can yield different general and disease-specific counts.	44
+run_units	Longest uninterrupted run of complete general motif copies between the flanks. Its count can differ from specified_repeat_count if the two motifs start at different phases.	44
 extended_units	Longest general copy count after following uninterrupted copies of the same motif beyond the inner flank boundaries.	44
 review_units	Supplementary general count retained when 18 bp flanks reproduce the interval obtained with 20 bp flanks and further position and boundary checks pass.	65
 screen_units	Longest run found by the general screen, including uninterrupted extensions beyond the search window. No overlap with the projected target is required, so a neighboring repeat may supply this count.	44
 projected_units	Longest run sharing at least one read base with the projected target. The count includes the entire run, including any copies outside the projection.	44
-short20_n	General count from the 20 and 18 bp flank retry. SHORT_SUPPORT uses a different pair of flank lengths, 25 and 20 bp.	44
+short20_n	General count from the 20 and 18 bp flank retry. PASS_SHORT uses a different pair of flank lengths, 25 and 20 bp.	44
 short20_extended_n	Longest general count after extending uninterrupted copies beyond the interval identified by the 20 and 18 bp retry.	44
 short20_status	Outcome of the general 20 and 18 bp retry or reason for withholding it. CATALOG_CONFLICT indicates unresolved competition with another catalog target.	DIAGNOSTIC_ONLY
 retry_method	SPLICE reconstructs flanks across splice junctions using the alignment. ONE_WEAK increases the length of the weaker flank and repeats the placement check.	SPLICE
 retry_n	Supplementary general count inside the interval recovered by SPLICE or ONE_WEAK.	70
 retry_extended_n	Longest general count after following uninterrupted copies beyond the recovered interval.	70
 retry_outcome	Outcome of SPLICE or ONE_WEAK. NEW_REVIEW marks a new candidate for inspection. SHORT_BLOCK means the available alignment block was too short for the required flanks.	CHIMERIC
-disease_motif	Motif specified by the disease catalog on the forward genomic strand. Counting uses its reverse complement on a reverse alignment.	CAG
-disease_read_unit	Disease-specific motif oriented to match the original read sequence.	CTG
-disease_n	Longest uninterrupted run of complete disease-specific units between the flanks. Separate runs on opposite sides of an interruption are counted independently.	44
-disease_extended_n	Longest disease-specific count after extending each complete run between the flanks in both directions while the motif continues. Additional tied positions can appear even if the maximum count stays the same.	44
-disease_short20_n	Supplementary count of the disease-specific motif within the interval recovered with 20 and 18 bp flanks.	44
-disease_short20_extended_n	Longest disease-specific count after extension beyond the interval recovered with 20 and 18 bp flanks.	44
-disease_retry_n	Longest uninterrupted disease-specific count inside the interval recovered by SPLICE or ONE_WEAK.	31
-disease_retry_extended_n	Disease-specific count after extending uninterrupted copies beyond the interval recovered by SPLICE or ONE_WEAK.	32
-disease_retry_check	Check of the disease-specific recount. EXTENDS indicates a change in count or position after extension. MULTIPLE indicates a tie for the longest run within the interval.	EXTENDS
+specified_motif	Motif specified by the panel on the forward genomic strand. Counting uses its reverse complement on a reverse alignment.	CAG
+specified_read_unit	Motif specified by the panel, oriented to match the original read sequence.	CTG
+specified_repeat_count	Longest uninterrupted repeat count. This is the maximum number of consecutive complete copies of the specified motif between the flanks. An interruption starts a new run.	44
+specified_extended_n	Longest uninterrupted repeat count for the specified motif after extending each complete run between the flanks in both directions while the motif continues. Additional tied positions can appear even if the maximum count stays the same.	44
+specified_short20_n	Supplementary count of the specified motif within the interval recovered with 20 and 18 bp flanks.	44
+specified_short20_extended_n	Longest uninterrupted repeat count for the specified motif after extension beyond the interval recovered with 20 and 18 bp flanks.	44
+specified_retry_n	Longest uninterrupted repeat count for the specified motif inside the interval recovered by SPLICE or ONE_WEAK.	31
+specified_retry_extended_n	Longest uninterrupted repeat count after extending runs of the specified motif beyond the interval recovered by SPLICE or ONE_WEAK.	32
+specified_retry_check	Check of the recount using the specified motif. EXTENDS indicates a change in count or position after extension. MULTIPLE indicates a tie for the longest run within the interval.	EXTENDS
 marker_n	Legacy field. Version 0.6.0 writes a dot at every locus. Fixed comparison markers no longer contribute to measurement or support.	.
-attribution	SUPPORTED_OBSERVED requires a counted disease call, evidence that neither end continues, consistent alignment geometry and exact reproduction of both flank boundaries. HELD means the checks were incomplete or failed. TERMINAL_PROVISIONAL denotes a provisional observation near a read end.	SUPPORTED_OBSERVED
+attribution	SUPPORTED_OBSERVED requires a count for the specified motif that passed quality checks, evidence that neither end continues, consistent alignment geometry and exact reproduction of both flank boundaries. HELD means the checks were incomplete or failed. TERMINAL_PROVISIONAL denotes a provisional observation near a read end.	SUPPORTED_OBSERVED
 split_class	Assessment of split alignments. NO_SA indicates one primary alignment with no supplementary record, SA tag or chimerism flag among the records examined. The check excludes secondary alignments. Ordinary splice junctions may still be present.	NO_SA
 unresolved_reason	Reason for an unresolved general result. NOT_UNRESOLVED means no such reason applies. A REVIEW row can carry this value. Read decision for the general classification.	NOT_UNRESOLVED
-review_reasons	Reasons for withholding general support, separated by vertical bars. SCALE_SENSITIVE indicates that the longest run changed across flank widths. OVERLAPPING_CATALOG flags overlapping catalog targets using the same read sequence.	OVERLAPPING_CATALOG
-disease_reasons	Reasons for withholding disease-specific support. UNMEASURED_NEIGHBOR means that a potentially competing neighbor could not be measured. Actual competition remains uncertain.	NO_PRIMARY_GAP
+review_reasons	Reasons the general measurement did not pass, separated by vertical bars. SCALE_SENSITIVE indicates that the longest run changed across flank widths. OVERLAPPING_CATALOG flags overlapping catalog targets using the same read sequence.	OVERLAPPING_CATALOG
+specified_reasons	Reasons the count for the specified motif did not pass quality checks. UNMEASURED_NEIGHBOR means that a potentially competing neighbor could not be measured. Actual competition remains uncertain.	NO_PRIMARY_GAP
 position_flag	AGREE means the general screen found one longest run and it shares at least one base with the projected target. If the projection overlaps a 10-copy run but a separate 15-copy run is longest, the result is LONGEST_OUTSIDE_PRIOR.	AGREE
 native_end_check	BOTH_ENDS_SEEN requires a unique general run of at least two units, at least one unit of unambiguous sequence on either side with no continuation, and stable count and location after extension and across paired flank widths.	BOTH_ENDS_SEEN
-trial_reasons	Notes for each disease-specific retry, including disagreements with the general count or location, ties and changes after extension. Semicolons separate methods.	SHORT20=DIAGNOSTIC_ONLY
+trial_reasons	Notes for each retry with the specified motif, including disagreements with the general count or location, ties and changes after extension. Semicolons separate methods.	SHORT20=DIAGNOSTIC_ONLY
 strand	Alignment of the original read relative to the genome. A plus sign denotes the forward orientation and a minus sign the reverse complement. Transcriptional direction and antisense expression require other evidence.	-
 sample_id	Sample or analysis panel identifier. The gene name is given separately in gene.	SAMPLE01
 run_id	Identifier of the analysis run. It can have the same value as the sample identifier.	RUN01
@@ -60,7 +60,7 @@ multisegment	A value of 1 means the original event contains multiple repeat segm
 multi_cohort	GT50 means interruptions account for more than half the original exact span. LE50 means at most half. NO_EXACT means the original event lacks an exact span for this classification.	NO_EXACT
 review_motif	A value of 1 flags reverse-complement motifs that remain distinguishable after accounting for cyclic shifts.	0
 review_alignment	A value of 1 indicates that separate parts of the read align on opposite strands to shared reference bases at the same target. The check includes secondary and supplementary alignments.	0
-review_location	A value of 1 flags a supported general run that overlaps zero or more than one of the original repeat segments.	0
-review_boundary	A value of 1 flags a supported general run whose additional boundary check did not yield BOTH_ENDS_SEEN.	0
-review_general_support	A value of 1 marks an entry in the general support table with at least one motif, alignment, location or boundary warning. The original support decision is retained.	0
+review_location	A value of 1 flags a general run that passed quality checks but overlaps zero or more than one of the original repeat segments.	0
+review_boundary	A value of 1 flags a general run that passed quality checks but whose additional boundary check did not yield BOTH_ENDS_SEEN.	0
+review_general_support	A value of 1 flags a general measurement that passed quality checks but has a motif, alignment, location or boundary warning. The original quality assessment is retained.	0
 review_reasons_added	Additional review flags separated by vertical bars. CHECK_DISPLAY_POSITION alone concerns the displayed interval and does not trigger review_general_support. Motif reversal alone cannot establish chimerism.	MOTIF_REVERSED

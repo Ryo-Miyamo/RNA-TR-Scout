@@ -19,7 +19,7 @@ Columns follow the file order, starting at 1. Examples are independent values. I
 | 9 | `extra` | Bases left in the partial final unit, calculated as the remainder of bp divided by period. These bases do not increase units. | `1` |
 | 10 | `bp` | Total tract length in bases, equal to units × period + extra. In the long-repeat list, flag_bp counts only complete copies. | `133` |
 | 11 | `q_mean` | Arithmetic mean of the Phred+33 base quality scores across this tract after subtracting 33, rounded to two decimal places. No quality cutoff is applied here. | `24.83` |
-| 12 | `observation` | LISTED if at least one displayed run in long_repeats.tsv matches this tract. ADDITIONAL if none match. This comparison establishes neither locus assignment nor technical support. | `ADDITIONAL` |
+| 12 | `observation` | LISTED if at least one displayed run in long_repeats.tsv matches this tract. ADDITIONAL if none match. This comparison establishes neither locus assignment nor a passing quality assessment. | `ADDITIONAL` |
 | 13 | `shard` | Zero-based shard index, present only for multiple shards. For a single shard, subtract one from the positions of later columns. read_number starts at 1 within each shard. | `0` |
 | 14 | `shown` | Number of displayed intervals on this read contained in the tract with matching family, orientation and phase. Equals shown_90bp + short_dimer_matches. Several catalog entries may match the same tract. | `0` |
 | 15 | `primary` | Relationship to the primary alignment. The standard direct screen reports NOT_ASSESSED even for mapped reads. | `NOT_ASSESSED` |

@@ -109,3 +109,19 @@ splice_results/
 candidate_links.tsv
 junctions.tsv.gz
 reads.tsv.gz
+
+# Public table names used by the specified-motif validation build
+specified_motif_measurements.tsv.gz
+specified_motif_panel.tsv
+specified_motif_trials.tsv.gz
+qc_pass_repeats.tsv.gz
+repeat_count_review20.tsv.gz
+
+# Read-level structure results and inferred local sequence
+read_structure.tsv
+observed_blocks.tsv
+model_paths.tsv
+model_events.tsv
+observed_blocks.tsv.gz
+model_paths.tsv.gz
+model_events.tsv.gz

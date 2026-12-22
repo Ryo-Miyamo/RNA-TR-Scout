@@ -8,7 +8,7 @@ from . import inputs as ip
 from .inputs import key, require, sha
 
 NAMES = ('flanks_LOCAL_ONLY.tsv.gz','read_target_projection.v0.3.3.tsv.gz','alignment_segments.tsv.gz')
-DISEASE = 'disease_measurements.tsv.gz'
+DISEASE = ip.LEGACY
 SCHEMA = 'rnatr-read-links-1'
 
 
@@ -24,7 +24,7 @@ def plan(root):
     legacy = (root/'manifest.json').exists()
     base = root if legacy else root/'read_links'
     index = base/'manifest.json'
-    paths = dict(measurements=root/DISEASE, index=index)
+    paths = dict(index=index)
     if not legacy:
         paths['report_qc'] = root/'QC.json'
     start = ip.stamp(paths)
@@ -33,17 +33,22 @@ def plan(root):
     if legacy:
         require(q['schema']=='rnatr-retained-dev12-1', 'Wrong retained archive type')
         source = q
-        disease = q['disease_files'][DISEASE]
+        name = DISEASE
+        metadata = q['disease_files'][name]
         n = len(q['shards'])
     else:
         source = checked(index,q['read_links_sha256'])
         require(source['schema']==SCHEMA, 'Wrong read-links schema')
-        disease = q['files'][DISEASE]
+        name = ip.measurement_name(q['files'])
+        metadata = q['files'][name]
         n = q['shards']
         require(len(source['shards']) == len(q.get('source',{}).get('inputs',[])) == n, 'Input shard count mismatch')
     require(type(n) is int and 1<=n<=512,'Bad shard count')
-    require(not paths['measurements'].is_symlink() and paths['measurements'].stat().st_size==disease['bytes']
-            and sha(paths['measurements'])==disease['sha256'], 'Disease table mismatch')
+    paths['measurements'] = root/name
+    start.extend(ip.stamp({'measurements': paths['measurements']}))
+    checked_paths = paths.copy()
+    require(not paths['measurements'].is_symlink() and paths['measurements'].stat().st_size==metadata['bytes']
+            and sha(paths['measurements'])==metadata['sha256'], 'Panel measurement table mismatch')
     folders = {f'shard_{i:03d}' for i in range(n)}
     require({p.name for p in base.glob('shard_*')}==folders, 'Missing or surplus shard')
     jobs=[]
@@ -68,8 +73,7 @@ def plan(root):
         jobs.append((folder,digest,meta))
         paths[name]=m
         paths.update({name+'/'+fn:folder/fn for fn in NAMES})
-    require(start==ip.stamp({k:paths[k] for k in (['measurements','index'] if legacy else
-                           ['measurements','index','report_qc'])}),'Input changed during planning')
+    require(start==ip.stamp(checked_paths),'Input changed during planning')
     return paths, jobs, q, ('RETAINED_LINKS' if legacy else 'RC2_LINKS')
 
 
@@ -112,6 +116,7 @@ def _worker(param):
         k=key(r,'evidence_id')
         require(k not in fc,'Duplicate retained primary evidence')
         fc[k]={f:r[f] for f in ip.BASE+ip.CALL+['best_alignment_class']}
+        fc[k].update({f:r[f] for f in ('gap_start','gap_end') if f in r})
     def exact(which,fields,field,wanted):
         out={}
         for r in collect(which,fields,field,{k[-1] for k in wanted}):
@@ -139,12 +144,12 @@ def iterate(ms,catalog,jobs,nworkers):
     with ProcessPoolExecutor(max_workers=min(nworkers,len(jobs))) as pool:
         for i, data in enumerate(pool.map(_worker,params)):
             for k,row in data.items():
-                require(k in ms and k not in out,'Extra or duplicate retained disease observation')
+                require(k in ms and k not in out,'Extra or duplicate retained panel observation')
                 require(read_shards.setdefault(k[:3],i)==i,'Read occurs in more than one shard')
                 out[k]=row
             if i==0 or (i+1)%12==0 or i+1==len(jobs):
-                print('Shards checked',str(i+1)+'/'+str(len(jobs)), 'Disease measurement rows', len(out),flush=True)
-    require(len(ms)==len(out),'Unlinked disease observations')
+                print('Shards checked',str(i+1)+'/'+str(len(jobs)), 'Panel measurement rows', len(out),flush=True)
+    require(len(ms)==len(out),'Unlinked panel observations')
     for k,m in ms.items():
         c,p,a=out[k]
         yield from ip.combine({k:m},{k:c},{key(c,'projection_id'):p},{key(p,'best_alignment_id'):a},catalog)

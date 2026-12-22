@@ -18,9 +18,9 @@ Columns follow the file order, starting at 1. Examples are independent values. I
 | 8 | `method` | Recheck strategy. SPLICE rebuilds flanks across splice junctions using the alignment. ONE_WEAK uses a longer flank on the weakly matching side. | `SPLICE` |
 | 9 | `prev_trial` | Value of trial_status before the additional search. This is the initial restricted 20/18 bp check. The broader check is recorded in short20_status. | `NOT_TARGETED` |
 | 10 | `geometry` | Relation of the target to the original alignment block before rechecking. Corresponds to block_geometry in the original record. | `SPLICE_EDGE` |
-| 11 | `short20_status` | Result of the general 20/18 bp recheck. DIAGNOSTIC_ONLY indicates a provisional count that passed the conflict checks. This step cannot confer support. | `DIAGNOSTIC_ONLY` |
-| 12 | `outcome` | Recheck conclusion. NEW_REVIEW flags a new candidate for inspection. SAME_AS_20 indicates agreement with the 20/18 bp positions. Neither outcome adds technical support. | `NEW_REVIEW` |
-| 13 | `n` | Longest general count within the rechecked gap. Counts of at least two copies are saved even if outcome flags a reason to withhold support. | `44` |
+| 11 | `short20_status` | Result of the general 20/18 bp recheck. DIAGNOSTIC_ONLY indicates a provisional count that passed the conflict checks. This step leaves the original quality assessment unchanged. | `DIAGNOSTIC_ONLY` |
+| 12 | `outcome` | Recheck conclusion. NEW_REVIEW flags a new candidate for inspection. SAME_AS_20 indicates agreement with the 20/18 bp positions. Neither outcome changes the original quality assessment. | `NEW_REVIEW` |
+| 13 | `n` | Longest general count within the rechecked gap. Counts of at least two copies are saved even if outcome identifies a quality concern. | `44` |
 | 14 | `positions` | All longest intervals in the rechecked gap. | `100-232` |
 | 15 | `gap_a` | Inclusive read start of the gap between rechecked flanks. The repeat itself may begin later. | `100` |
 | 16 | `gap_b` | Exclusive read end of the gap between rechecked flanks. | `232` |

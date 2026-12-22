@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "rna-tr-scout"
-version = "0.6.0"
+version = "0.6.1.dev10"
 description = "Long-read RNA tandem-repeat evidence caller"
 requires-python = ">=3.10"
 authors = [
@@ -23,5 +23,9 @@ package-dir = {"" = "src"}
 where = ["src"]
 
 [tool.setuptools.package-data]
-rnatr_scout = ["panel_input.tsv"]
+rnatr_scout = [
+    "panel_input.tsv",
+    "general_caller/reference_v0.4.1/*.py",
+    "general_caller/native_v0.4.1/*.py",
+]
 "rnatr_scout._measure" = ["README.md", "LICENSE", "catalog/*.tsv", "catalog/LICENSE", "catalog/notices/*.txt", "core7/resources/*.tsv", "core7/resources/*.txt", "catalog/*.py", "catalog/dev7_guard/*.py", "core7/*.py"]

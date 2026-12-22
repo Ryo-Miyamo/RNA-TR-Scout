@@ -25,8 +25,8 @@ class Model:
 def example(model, cigar="10M10N10M10N10M", quality=60):
     width = sum(map(int, re.findall(r"(\d+)[MN]", cigar)))
     m = dict.fromkeys(an.BASE + an.MEAS, ".")
-    m.update(primary_id="T", gene="GENE", disease_count_once="1", attribution="SUPPORTED_OBSERVED",
-             measurement_class="POINT", disease_n="3", _spans=[(10, 19)])
+    m.update(primary_id="T", gene="GENE", specified_count_once="1", attribution="SUPPORTED_OBSERVED",
+             measurement_class="POINT", specified_repeat_count="3", _spans=[(10, 19)])
     p = dict(projection_id="P", read_length_bp=width - 10*cigar.count("N"),
              target_start="120", target_end="130")
     a = dict(alignment_id="A", alignment_class="primary", chrom="chr1", ref_start=100,

@@ -1,6 +1,12 @@
 # Column dictionary by file
 
-[Worked examples](README.md) · [Full dictionary in TSV](fields.tsv)
+**dev10** · Start with [count and interval fields](../VALIDATION_DEV10.md) and the current [complete dictionary](fields.tsv). The per-table pages below describe earlier reports.
+
+**[Repeat structure](../../extras/repeat_structure/README.md)** · Open `report/structure/read_structure.tsv` for the observed sequence and model estimates. The four structure tables are included automatically. [Column order](structure_headers.tsv)
+
+[Worked examples](README.md) · [Full dictionary in TSV](fields.tsv) · [Additional table for `--review20`](../VALIDATION_20BP.md)
+
+The **longest uninterrupted repeat count** (`specified_repeat_count`) is the maximum number of consecutive complete copies of the specified motif in the measurement interval. If several runs tie for the maximum, `specified_runs` lists all their positions. The [worked example](disease.md) explains how to interpret this count alongside the general result (`run_units`).
 
 Columns follow the file order, starting at 1. Examples are independent values. Identifiers are illustrative.
 
@@ -9,12 +15,12 @@ Columns follow the file order, starting at 1. Examples are independent values. I
 | File | Columns |
 |---|---:|
 | [`report/locus_summary.tsv`](tables/01_locus_summary.md) | 52 |
-| [`report/disease_panel.tsv`](tables/02_disease_panel.md) | 23 |
+| [`report/specified_motif_panel.tsv`](tables/02_disease_panel.md) | 23 |
 | [`report/long_repeats.tsv`](tables/03_long_repeats.md) | 65 |
-| [`report/supported_repeats.tsv.gz`](tables/04_supported_repeats.md) | 97 |
+| [`report/qc_pass_repeats.tsv.gz`](tables/04_supported_repeats.md) | 97 |
 | [`report/review_candidates.tsv.gz`](tables/05_review_candidates.md) | 97 |
-| [`report/disease_measurements.tsv.gz`](tables/06_disease_measurements.md) | 70 |
-| [`report/disease_trials.tsv.gz`](tables/07_disease_trials.md) | 49 |
+| [`report/specified_motif_measurements.tsv.gz`](tables/06_disease_measurements.md) | 70 |
+| [`report/specified_motif_trials.tsv.gz`](tables/07_disease_trials.md) | 49 |
 | [`report/support_changes.tsv.gz`](tables/08_support_changes.md) | 31 |
 | [`report/raw_repeats.tsv.gz`](tables/09_raw_repeats.md) | 20 |
 | [`report/additional_repeats.tsv.gz`](tables/10_additional_repeats.md) | 20 |

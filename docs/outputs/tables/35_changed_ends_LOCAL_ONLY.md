@@ -16,10 +16,10 @@ Columns follow the file order, starting at 1. Examples are independent values. I
 | 6 | `target_region_id` | Identifier within the source catalog. HD_HTT identifies an interval and carries no diagnostic interpretation. | `HD_HTT` |
 | 7 | `strand` | Orientation of the selected genomic alignment. A minus sign calls for the reverse complement of the forward reference motif. Transcript orientation may differ. | `-` |
 | 8 | `measurement_class` | Upstream sizing category. EXACT_SPAN gives POINT. Any sizing label containing LOWER_BOUND gives LOWER_BOUND. Other labels give OTHER. Endpoint checks preserve this category. | `LOWER_BOUND` |
-| 9 | `decision` | General call status. STANDARD_SUPPORT and SHORT_SUPPORT indicate technical support using standard or short flanks. REVIEW requires inspection. UNRESOLVED means neither flank test established the interval. | `SHORT_SUPPORT` |
+| 9 | `decision` | General call status. STANDARD_SUPPORT and SHORT_SUPPORT indicate that the measurement passed quality checks using standard or short flanks. REVIEW requires inspection. UNRESOLVED means neither flank test established the interval. | `SHORT_SUPPORT` |
 | 10 | `change` | Change after extending all runs in the gap. NEW_TIE indicates multiple maxima after extension. OTHER_RUN means the new maximum shares no bases with the previous maximum. | `OTHER_RUN` |
 | 11 | `n_before` | Longest general count restricted to the interval between the flanks. | `44` |
-| 12 | `n_after` | Longest count after extending every continuous run in both directions and selecting the maximum again. The original support decision is retained. | `46` |
+| 12 | `n_after` | Longest count after extending every continuous run in both directions and selecting the maximum again. The original quality assessment is retained. | `46` |
 | 13 | `positions_before` | All longest positions before extension, restricted to the interval between the flanks. | `100-232` |
 | 14 | `positions_after` | All longest positions after extending every run. A different position may become the maximum. | `250-388` |
 | 15 | `split_class` | Summary of other primary and supplementary alignments. NO_SA means only the primary alignment was found, without an SA tag or a chimerism flag. Secondary alignments are handled separately. | `NO_SA` |

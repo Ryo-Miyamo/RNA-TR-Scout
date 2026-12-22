@@ -11,7 +11,7 @@ Columns follow the file order, starting at 1. Examples are independent values. I
 | 1 | `primary_id` | STRchive interval identifier. A gene can have multiple registered intervals. | `DM1_DMPK` |
 | 2 | `gene` | Gene symbol for the registered interval. | `DMPK` |
 | 3 | `transcript` | Reference transcript used to number exons. This identifier does not establish the full isoform of the read. | `ENST00000291270.9` |
-| 4 | `motif_tx` | Repeat unit in transcript orientation. Corresponds to disease_motif_tx in reads.tsv.gz. | `CTG` |
+| 4 | `motif_tx` | Repeat unit in transcript orientation. Corresponds to specified_motif_tx in reads.tsv.gz. | `CTG` |
 | 5 | `chrom` | Chromosome of the selected alignment on GRCh38. | `chr19` |
 | 6 | `tx_strand` | Direction of transcription. On the negative strand, transcription proceeds toward smaller genomic coordinates. | `-` |
 | 7 | `left0` | Lower genomic boundary of the interval skipped by CIGAR N. The start is zero-based and inclusive. | `45771966` |

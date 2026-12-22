@@ -41,7 +41,9 @@ def run(args):
     inputs.require(args.min_anchor >= 1 and 0 <= args.min_mapq <= 254, "Invalid threshold")
     paths = {k:getattr(args,k) for k in ('calls','projection','alignment')}
     if args.report:
-        paths.update(measurements=args.report/'disease_measurements.tsv.gz',qc=args.report/'QC.json')
+        qc_path = args.report/'QC.json'
+        name = inputs.measurement_name(json.loads(qc_path.read_bytes())['files'])
+        paths.update(measurements=args.report/name, qc=qc_path)
     else:
         paths['measurements'] = args.archive_measurements
     paths.update({k:HERE/'resources'/k for k in inputs.RESOURCES})

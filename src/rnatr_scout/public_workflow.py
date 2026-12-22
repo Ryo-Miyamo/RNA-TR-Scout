@@ -10,6 +10,7 @@ import shlex
 import subprocess
 import sys
 
+from .measure_report import REVIEW20_HELP, TRANSCRIPT_HELP
 from .resource_planner import (
     ResourcePlanError,
     count_fastq_reads,
@@ -124,6 +125,10 @@ def add_public_subparsers(
     workflow.add_argument("--resume", action="store_true")
     workflow.add_argument("--with-report", action="store_true",
                           help="After successful core validation, assemble the v0.6 report and retained inputs")
+    workflow.add_argument("--transcript-annotation", type=Path,
+                          help=TRANSCRIPT_HELP + " Also enables --with-report.")
+    workflow.add_argument("--review20", action="store_true",
+                          help=REVIEW20_HELP + " Also enables --with-report.")
     workflow.add_argument("--report-jobs", type=int, choices=range(1,65), metavar="N")
     workflow.add_argument("--output-mode", choices=["compact","full"],
                           help="Report storage mode (also enables --with-report)")
@@ -494,14 +499,21 @@ def run_workflow(arguments: argparse.Namespace) -> int:
     if rc != 0:
         return rc
 
-    if getattr(arguments,"with_report",False) or getattr(arguments,"output_mode",None):
+    review20 = getattr(arguments, "review20", False)
+    annotation = getattr(arguments, "transcript_annotation", None)
+    if annotation or review20 or getattr(arguments, "with_report", False) or getattr(arguments, "output_mode", None):
         from .report_pipeline import core_report
         report = output_dir / "report"
         if arguments.dry_run:
             print(f"planned_report\t{report}")
+            if annotation:
+                print(f"planned_transcript_annotation\t{annotation}")
+            if review20:
+                print("planned_review20\ttrue")
         else:
             core_report(output_dir, report, arguments.report_jobs or max_unit_workers,
-                        arguments.output_mode or "compact", arguments.resume)
+                        arguments.output_mode or "compact", arguments.resume, review20=review20,
+                        transcript_annotation=annotation)
     prefix = "RNATR_PUBLIC_RUN_DRY_RUN" if arguments.dry_run else "RNATR_PUBLIC_RUN"
     print(prefix + "\tPASS")
     print(f"public_workflow_version\t{PUBLIC_WORKFLOW_VERSION}")

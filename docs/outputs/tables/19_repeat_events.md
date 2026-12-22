@@ -41,7 +41,7 @@ Columns follow the file order, starting at 1. Examples are independent values. I
 | 31 | `evidence_class` | Extent of the observed event. SPAN indicates an exact_span with both ends covered. CENSORED labels indicate incomplete coverage at one or both ends. UNRESOLVED means the extent is unknown. | `SPAN` |
 | 32 | `sizing_status` | Core length classification. exact_span gives the full interval length, lower_bound gives a minimum, no_call means no reliable length and not_attempted indicates no completed call. | `exact_span` |
 | 33 | `caller_sizing_status` | Original length classification returned by the caller before it was summarized in sizing_status. | `EXACT_SPAN` |
-| 34 | `call_status` | Core assessment. PASS requires a total motif_path_bp of at least three times the primary motif length and purity of at least 0.55. Otherwise the result is LOW_CONFIDENCE. | `PASS` |
+| 34 | `call_status` | Core assessment. PASS requires a total motif_path_bp of at least three times the primary motif length. Otherwise the result is LOW_CONFIDENCE. | `PASS` |
 | 35 | `caller_evidence_geometry` | Observed coverage supplied to the caller. SPAN covers both ends. LEFT_CENSORED, RIGHT_CENSORED and BOTH_CENSORED indicate missing ends. UNKNOWN indicates uncertain coverage. | `SPAN` |
 | 36 | `sequence_context` | Sequence analyzed by the core caller. PROJECTION_WINDOW denotes a window around the projected target and FULL_READ denotes the entire read. | `PROJECTION_WINDOW` |
 | 37 | `context_limited` | True when either end lies within max(3, twice the primary motif length) bp of the projection window edge. The sequence may extend beyond the window. | `false` |

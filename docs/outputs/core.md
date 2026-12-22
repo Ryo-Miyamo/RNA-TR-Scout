@@ -31,10 +31,10 @@ With no insertions or deletions inside either segment, the model counts nine cop
 
 ## How the core caller classifies and selects results
 
-- **A completed call.** `integration_status=CALLED` means the caller returned a result. To receive `call_status=PASS`, the total motif path length across segments must be at least three times the primary motif length and the purity must be at least 0.55. Purity excludes interruptions between segments, so a long interruption can coexist with high purity. Check technical support separately in the report.
+- **A completed call.** `integration_status=CALLED` means the caller returned a result. To receive `call_status=PASS`, the total motif path length across segments must be at least three times the primary motif length. In dev9 the positive alignment score already implies purity above 0.60. Purity excludes interruptions between segments, so a long interruption can coexist with high purity. Check the quality assessment separately in the report.
 - **A bounded interval.** A passing call with `SPAN` coverage receives `EXACT_SPAN` when neither end is limited by the search window. The caller treats an end as close to the window edge if the distance is at most 3 bp or twice the primary motif length, whichever is greater. For CAG the threshold is 6 bp. Incomplete coverage or proximity to a projection window edge can leave a passing call with only a lower bound.
 - **Competing calls.** Within one evidence record, the caller groups tracts that overlap by at least one base on the original read. This includes chains of overlaps. To choose a representative attempt, the caller compares execution status, PASS status, length classification, overlap with the projection, score per base, purity, MAPQ, target rank and projection ID, in that order.
-- **Locus assignment.** The current core writes `assignment_status=assigned_unique` for compatibility with the schema. It does not test either flank for uniqueness. Use `report/` to assess support, competing candidates and locus attribution.
+- **Locus assignment.** The current core writes `assignment_status=assigned_unique` for compatibility with the schema. It does not test either flank for uniqueness. Use `report/` to assess measurement quality, competing candidates and locus attribution.
 
 ## Check alignment and sequence coordinates
 

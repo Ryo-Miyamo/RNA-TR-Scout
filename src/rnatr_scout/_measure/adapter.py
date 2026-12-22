@@ -13,7 +13,7 @@ HERE = Path(__file__).resolve().parent
 FIELDS = ('fastq', 'calls', 'projection', 'alignment', 'fasta', 'fai')
 
 
-def build(fastq, calls, projection, alignment, fasta, fai, dest, jobs=1):
+def build(fastq, calls, projection, alignment, fasta, fai, dest, jobs=1, review20=False, tx_index=None):
     """Build a new shard directory. Return the measurement report as a dictionary.
 
     Only Python standard library imports run in the parent. Two mutually
@@ -21,6 +21,10 @@ def build(fastq, calls, projection, alignment, fasta, fai, dest, jobs=1):
     """
     inputs = (fastq, calls, projection, alignment, fasta, fai)
     cmd = [sys.executable, '-I', '-B', HERE / 'adapter.py']
+    if review20:
+        cmd.append('--review20')
+    if tx_index is not None:
+        cmd.extend(('--tx-index', str(tx_index)))
     for key, path in zip(FIELDS, inputs, strict=True):
         cmd.extend(('--' + key, Path(path).expanduser()))
     output = Path(dest).expanduser()
@@ -49,7 +53,7 @@ def _layout(work, projection, alignment):
     return pr
 
 
-def _write(work, paths, jobs):
+def _write(work, paths, jobs, review20=False, tx_index=None):
     # This entry point executes only within a separate interpreter.
     sys.path.insert(0, str(HERE))
     from bridge import digest, disease_arms, require
@@ -69,7 +73,7 @@ def _write(work, paths, jobs):
         subprocess.run(cmd, stdout=log, check=True)
         v = json.loads((out / 'base.json').read_text(encoding='utf-8'))
         with redirect_stdout(log):
-            result = joint(out, fq, out, fa, ix, arms, alts, [work])
+            result = joint(out, fq, out, fa, ix, arms, alts, [work], review20=review20, tx_index=tx_index)
     require(v['n_eligible'] == result['counts']['source_rows'] and
             v['views']['distinct_reads'] == result['counts']['reads_with_candidates'],
             'Inconsistent shard row counts')
@@ -94,6 +98,8 @@ def main():
     for key in (*FIELDS, 'dest'):
         parser.add_argument('--' + key, type=Path, required=True)
     parser.add_argument('--jobs', type=int, default=1)
+    parser.add_argument('--review20', action='store_true')
+    parser.add_argument('--tx-index', type=Path)
     args = parser.parse_args()
     if args.jobs < 1:
         parser.error('--jobs must be positive')
@@ -106,7 +112,7 @@ def main():
     dest.parent.mkdir(parents=True, exist_ok=True)
     os.umask(0o077)
     with tempfile.TemporaryDirectory(dir=dest.parent, prefix='.measure-') as tmp:
-        out = _write(Path(tmp), paths, args.jobs)
+        out = _write(Path(tmp), paths, args.jobs, review20=args.review20, tx_index=args.tx_index)
         if dest.exists() or dest.is_symlink():
             raise FileExistsError(dest)
         out.rename(dest)

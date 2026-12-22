@@ -2,8 +2,8 @@ from bridge import require
 import merge11, reconcile11
 
 LIMITS = (30, 90)
-def joint(p7,fq,out,FA,IX,ARMS,ALTS,shards):
-    q=merge11.merge(p7,fq,FA,IX,out,ARMS,ALTS,shards=shards,limits=LIMITS)
+def joint(p7,fq,out,FA,IX,ARMS,ALTS,shards,review20=False,tx_index=None):
+    q=merge11.merge(p7,fq,FA,IX,out,ARMS,ALTS,shards=shards,limits=LIMITS,review20=review20,tx_index=tx_index)
     j=reconcile11.reconcile(p7,out,out,out)
     c=q['counts']
     require(c['source_rows']==j['native_candidate_rows'] and c['reads_with_candidates']==j['reads_with_candidates'],

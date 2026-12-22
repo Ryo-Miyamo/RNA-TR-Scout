@@ -6,7 +6,7 @@ from functools import lru_cache
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-VERSION='0.6.0'
+VERSION='0.6.1.dev10'
 SINGLE='SINGLE_MOTIF'
 SPLIT='INTERRUPTED_SINGLE_MOTIF'
 ID='run_id sample_id read_id target_source target_region_id representative_locus_id evidence_id repeat_event_id caller_record_id strand'.split()

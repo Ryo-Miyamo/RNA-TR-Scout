@@ -147,7 +147,7 @@ class Geometry:
             return 'CHIMERIC'
         if a['alignment_class'] != 'primary' or not 20 <= int(a['mapq']) < 255 or 'H' in a['cigar']:
             return 'ALIGNMENT'
-        if far < 25 or (near < 25 if side == 'NONE' else not 20 <= near < 25):
+        if min(near, far) < 20:
             return 'REFERENCE_PADDING'
         start, end = int(r['gap_start']), int(r['gap_end'])
         u, v = int(p['projected_target_read_start']), int(p['projected_target_read_end'])
@@ -163,3 +163,38 @@ class Geometry:
             if i < end and start < j:
                 return 'MULTIPLE_ALIGNMENT'
         return 'CLEAR'
+
+    def contains_gap(self, r):
+        """After check(), require the entire gap in the selected aligned block."""
+        p = self.projections[r['projection_id']]
+        a = self.alignments[r['read_id']][p['best_alignment_id']]
+        if int(a['sam_flag']) & (512 | 1024):
+            return False
+        start, stop = int(p['selected_block_start']), int(p['selected_block_end'])
+        ref = int(a['ref_start'])
+        query = 0
+        begin = None
+        for size, op in _OP.findall(a['cigar']):
+            n = int(size)
+            if op == 'N':
+                if begin is not None:
+                    break
+                ref += n
+                continue
+            if op in 'SH':
+                if begin is not None:
+                    break
+                query += n
+                continue
+            if begin is None and ref == start:
+                begin = query
+            if op in 'M=XD':
+                ref += n
+            if op in 'M=XI':
+                query += n
+        if ref != stop or begin is None:
+            return False
+        if a['strand'] == '-':
+            length = int(p['read_length_bp'])
+            begin, query = length-query, length-begin
+        return begin <= int(r['gap_start']) < int(r['gap_end']) <= query

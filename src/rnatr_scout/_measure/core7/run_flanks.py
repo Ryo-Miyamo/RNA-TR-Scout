@@ -197,6 +197,8 @@ def write_sidecar(fq,calls,paths,fa,ix,root,dest,jobs,check_panel=True):
                 while chunk:=list(itertools.islice(tasks,512)):
                     for rows in pool.imap(worker,chunk,chunksize=4):
                         for r in rows:
+                            # Preserve all historical column positions.
+                            r['caller_purity']=r.pop('caller_purity')
                             if not wr:
                                 wr=csv.DictWriter(f,fieldnames=list(r),delimiter='\t',lineterminator='\n')
                                 wr.writeheader()

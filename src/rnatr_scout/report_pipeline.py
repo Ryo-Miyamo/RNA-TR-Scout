@@ -15,8 +15,9 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing, contextmanager
 from dataclasses import dataclass
 
-from . import __version__, exact_screen, multisource, retention
-from ._measure import adapter
+from . import __version__, exact_screen, multisource, retention, structure_report, interval_report
+from ._measure import adapter, review20 as review, transcripts
+from .report_names import publish, SCHEMA
 from .finalize import assemble, digest, require, write_json
 
 
@@ -120,7 +121,7 @@ def _hashes(root):
     return result
 
 
-def _slot(index, inputs, reference, slot, workers, binding, nreads):
+def _slot(index, inputs, reference, slot, workers, binding, nreads, review20=False, tx_index=None):
     if slot.exists():
         require(slot.is_dir() and not slot.is_symlink(), "Invalid saved shard")
         saved = _read(slot / "checkpoint.json")
@@ -132,7 +133,8 @@ def _slot(index, inputs, reference, slot, workers, binding, nreads):
         part.mkdir()
         shard = part / "measurements"
         paths = inputs.paths()
-        info = adapter.build(*paths, *reference, shard, jobs=workers)
+        opts = {"tx_index": str(tx_index)} if tx_index else {}
+        info = adapter.build(*paths, *reference, shard, jobs=workers, review20=review20, **opts)
         raw, _ = exact_screen.direct(inputs.fastq, shard)
         require(raw["reads"] == info["result"]["measurement"]["reads"] == nreads,
                 "FASTQ and measurement read counts disagree")
@@ -143,7 +145,7 @@ def _slot(index, inputs, reference, slot, workers, binding, nreads):
     return False
 
 
-def _merge(slots, stage, provenance, jobs, mode, log):
+def _merge(slots, stage, provenance, jobs, mode, log, review20=False):
     from .combine_measurements import combine
     root = stage / "work"
     split = root / "split"
@@ -162,6 +164,22 @@ def _merge(slots, stage, provenance, jobs, mode, log):
     result = stage / "report"
     stats = assemble(root, raw, split, result, jobs, expected=expected,
                      provenance=provenance, progress=log, extra_files=extra)
+    if review20:
+        from .finalize import _merge_gzip
+        files = []
+        for slot in slots:
+            shard = slot / "measurements"
+            manifest = _read(shard / "measurement.json")
+            path = shard / review.FILE
+            _expected_hash(path, manifest["files"][review.FILE])
+            files.append(path)
+        output = result / review.FILE
+        _merge_gzip(files, output, stats["views"]["disease"])
+        stats["files"][review.FILE] = dict(bytes=output.stat().st_size, sha256=digest(output))
+    publish(result, stats, review20)
+    log("Checking repeat structures against primary flank intervals")
+    structure_report.merge(slots, result, stats)
+    interval_report.merge(slots, result, stats)
     manifests, full_manifests = {}, {}
     for slot in slots:
         # Only link within our checkpoint, never to the caller's raw files.
@@ -215,10 +233,26 @@ def _lock(folder):
         os.close(fd)
 
 
-def _plan(paths, jobs, mode, count):
+def _annotation(fasta, requested):
+    """Use only authenticated local standard annotation unless explicitly supplied."""
+    if requested is not None:
+        path = Path(requested).expanduser().absolute()
+        require(path.is_file(), "Transcript annotation file is missing")
+        return path, dict(source="EXPLICIT", format=transcripts.format_of(path), sha256=digest(path))
+    for path, expected in transcripts.standard_files(fasta):
+        if path.is_file() and digest(path) == expected:
+            return path, dict(source="GENCODE_V50", format=transcripts.format_of(path), sha256=expected)
+    return None, dict(source="PANEL_ONLY")
+
+
+def _plan(paths, jobs, mode, count, review20=False, annotation=None):
     with ThreadPoolExecutor(max_workers=min(4, jobs)) as pool:
         content = list(pool.map(digest, paths))
-    return dict(version=__version__, code=_code(), shards=count, hashes=content, mode=mode)
+    if annotation and annotation["source"] == "GENCODE_V50" and content[-2] != transcripts.FASTA_SHA:
+        annotation = dict(source="PANEL_ONLY")
+    return dict(version=__version__, code=_code(), shards=count, hashes=content, mode=mode,
+                transcript_annotation=annotation,
+                report_schema=SCHEMA, review20=review20)
 
 
 def _complete(target, plan):
@@ -228,10 +262,17 @@ def _complete(target, plan):
     require(qc["complete"] and qc["source"]["plan_sha256"] == stamp
             and qc["shards"] == plan["shards"] and qc["output_mode"] == plan["mode"],
             "Existing report uses different inputs, software or settings")
-    require(len(qc["files"]) == 16, "Incomplete report")
+    require(qc["source"].get("transcript_annotation") == plan["transcript_annotation"],
+            "Transcript annotation metadata mismatch")
+    require(qc.get("report_schema") == SCHEMA and
+            len(qc["files"]) == 17 + int(plan["review20"]) and
+            "repeat_measurements.tsv.gz" in qc["files"] and "bounded_measurements" in qc and
+            (review.FILE in qc["files"]) == plan["review20"] and
+            bool(qc.get("review20")) == plan["review20"], "Incomplete report")
     for name, meta in qc["files"].items():
         require(Path(name).name == name, "Invalid result file name")
         _expected_hash(target / name, meta["sha256"])
+    structure_report.verify(target, qc)
     root = target / "read_links"
     _expected_hash(root / "manifest.json", qc["read_links_sha256"])
     links = _read(root / "manifest.json")
@@ -250,18 +291,20 @@ def _complete(target, plan):
     return qc
 
 
-def run(inputs, fasta, fai, target, jobs=4, mode="compact", resume=False, log=print):
+def run(inputs, fasta, fai, target, jobs=4, mode="compact", resume=False, log=print, review20=False, transcript_annotation=None):
     """Create an atomic report. A failed run preserves completed, digest-bound shards."""
     require(0 < len(inputs) <= 512 and 1 <= jobs <= 64, "Invalid shard count or worker budget")
     require(mode in ("compact", "full"), "Invalid storage mode")
     target = Path(target).expanduser().absolute()
     reference = (Path(fasta).absolute(), Path(fai).absolute())
     paths = [p for item in inputs for p in item.paths()] + list(reference)
-    original = adapter._state(paths)
+    annotation_path, annotation = _annotation(reference[0], transcript_annotation)
+    tracked = paths + ([annotation_path] if annotation_path else [])
+    original = adapter._state(tracked)
     if target.exists() or target.is_symlink():
         if resume and target.is_dir() and not target.is_symlink():
-            stats = _complete(target, _plan(paths, jobs, mode, len(inputs)))
-            require(original == adapter._state(paths), "Inputs changed during verification")
+            stats = _complete(target, _plan(paths, jobs, mode, len(inputs), review20, annotation))
+            require(original == adapter._state(tracked), "Inputs changed during verification")
             log("Verified complete report " + str(target))
             return stats
         raise FileExistsError("Use a new report path. An existing complete report cannot be overwritten.")
@@ -275,7 +318,7 @@ def run(inputs, fasta, fai, target, jobs=4, mode="compact", resume=False, log=pr
         with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
             stage = Path(tmp)
             log("Checking FASTQ read identities and source fingerprints")
-            plan = _plan(paths, jobs, mode, len(inputs))
+            plan = _plan(paths, jobs, mode, len(inputs), review20, annotation)
             content = plan["hashes"]
             if (checkpoint / "plan.json").exists():
                 require(resume and plan == _read(checkpoint / "plan.json"),
@@ -284,33 +327,44 @@ def run(inputs, fasta, fai, target, jobs=4, mode="compact", resume=False, log=pr
                 require(not any(checkpoint.iterdir()), "No valid report plan")
                 write_json(stage / "plan.json", plan)
                 (stage / "plan.json").rename(checkpoint / "plan.json")
+            tx_index = None
+            if plan["transcript_annotation"]["source"] != "PANEL_ONLY":
+                tx_index = stage / "exon_index.json"
+                log("Indexing annotated exons for transcript-oriented display")
+                transcripts.prepare(annotation_path, tx_index)
+                require(digest(annotation_path) == annotation["sha256"], "Transcript annotation changed")
+            else:
+                log("No matching exon annotation. Using registered transcript strands only.")
             sizes = _unique_reads(inputs, stage / "reads.sqlite")
             stamp = _fingerprint(plan)
             workers = min(jobs, len(slots))
             reused = 0
             def process(i):
                 return _slot(i, inputs[i], reference, slots[i], max(1, jobs // workers),
-                             _fingerprint([stamp, i]), sizes[i])
+                             _fingerprint([stamp, i]), sizes[i], review20, tx_index)
             with ThreadPoolExecutor(max_workers=workers) as pool:
                 for number, existing in enumerate(pool.map(process, range(len(slots))), 1):
                     reused += int(existing)
                     log(f"Report shards validated {number}/{len(slots)} (reused {reused})")
             provenance = dict(plan_sha256=stamp, code=plan["code"], raw_screen_mapping="NOT_ASSESSED",
+                              transcript_annotation=plan["transcript_annotation"],
                               inputs=[_read(s / "measurements/measurement.json")["input_sha256"] for s in slots],
                               assignments=[_read(s / "measurements/base.json")["assignment"] for s in slots])
             for i, recorded in enumerate(provenance["inputs"]):
                 require([recorded[k] for k in adapter.FIELDS] == content[i*4:i*4+4] + content[-2:],
                         "Measurement input binding failed")
-            result, stats = _merge(slots, stage, provenance, jobs, mode, log)
-            require(original == adapter._state(paths), "Inputs changed during reporting")
+            result, stats = _merge(slots, stage, provenance, jobs, mode, log, review20)
+            require(original == adapter._state(tracked), "Inputs changed during reporting")
             require(not target.exists() and not target.is_symlink(), "Output path acquired concurrently")
             result.rename(target)
         _discard_own_checkpoints(slots, checkpoint)
     log(str(target / "locus_summary.tsv"))
+    log(str(target / "repeat_measurements.tsv.gz"))
+    log(str(target / "structure/read_structure.tsv"))
     return stats
 
 
-def core_report(folder, target, jobs, mode, resume, fasta=None, fai=None):
+def core_report(folder, target, jobs, mode, resume, fasta=None, fai=None, review20=False, transcript_annotation=None):
     if (fasta is None) != (fai is None):
         raise ValueError("Specify both --fasta and --fai")
     if fasta is None:
@@ -319,4 +373,5 @@ def core_report(folder, target, jobs, mode, resume, fasta=None, fai=None):
         fai = Path(str(fasta) + ".fai")
     inputs = core_inputs(folder)
     return run(inputs, Path(fasta).expanduser(), Path(fai).expanduser(), target, jobs, mode, resume,
-               log=lambda line: print(line, flush=True))
+               log=lambda line: print(line, flush=True), review20=review20,
+               transcript_annotation=transcript_annotation)

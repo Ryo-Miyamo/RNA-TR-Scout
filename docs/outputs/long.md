@@ -13,7 +13,7 @@ For each qualifying candidate row, `long_repeats.tsv` displays the longest resul
 | 6 bp × 15 copies | 90 bp | Yes, by length |
 | 100 bp × 1 copy | 100 bp | No, fewer than two copies |
 
-When several values qualify, the program selects the largest `flag_bp`, then the largest `flag_n`. If both tie, it keeps the first source tested in the order below. Technical support does not determine the ranking. For example, a routine measurement may yield 31 CAG copies while a broader search finds 40 copies at another position. The list can display 40 while retaining the measurement of 31 and its decision in their original columns.
+When several values qualify, the program selects the largest `flag_bp`, then the largest `flag_n`. If both tie, it keeps the first source tested in the order below. The quality assessment does not determine the ranking. For example, a routine measurement may yield 31 CAG copies while a broader search finds 40 copies at another position. The list can display 40 while retaining the measurement of 31 and its decision in their original columns.
 
 ## Which method supplied the displayed value?
 
@@ -21,20 +21,20 @@ Read `flag_source` in the following order, from left to right within each group.
 
 | Order | Source | Interpretation |
 |---|---|---|
-| 1 | `DISEASE_GAP`, `NATIVE_GAP` | Longest uninterrupted run of complete units between the flanks, first using the disease-specific motif and then the general motif. |
-| 2 | `DISEASE_EXTENDED`, `END_RECHECK`, `NATIVE_EXTENDED` | Disease-specific extension, general endpoint recheck and general extension. These counts can include copies beyond the flank boundaries. |
-| 3 | `DISEASE_SHORT20`, `DISEASE_SPLICE`, `DISEASE_ONE_WEAK` | Disease-specific recounts after a short-flank retry and, where applicable, a splice-aware retry or a retry with a longer flank on one side. Each method is immediately followed by its `_EXTENDED` result. |
+| 1 | `SPECIFIED_GAP`, `NATIVE_GAP` | Longest uninterrupted repeat count between the flanks, first for the specified motif and then for the general motif. Each count is the maximum number of consecutive complete copies of that motif. |
+| 2 | `SPECIFIED_EXTENDED`, `END_RECHECK`, `NATIVE_EXTENDED` | Extension of the specified motif, general endpoint recheck and general extension. These counts can include copies beyond the flank boundaries. |
+| 3 | `SPECIFIED_SHORT20`, `SPECIFIED_SPLICE`, `SPECIFIED_ONE_WEAK` | Recounts of the specified motif after a short-flank retry and, where applicable, a splice-aware retry or a retry with a longer flank on one side. Each method is immediately followed by its `_EXTENDED` result. |
 | 4 | `SHORT20`, `SPLICE`, `ONE_WEAK` | The corresponding general retries. Each method tests the count inside the interval before its `_EXTENDED` result. |
 | 5 | `REVIEW`, `STD_PAIR`, `SHORT_PAIR` | Additional general review value, then the counts from the standard and short flank pairs evaluated separately. |
 | 6 | `PROJECTED`, `SCREEN` | Longest general run overlapping the projection, then the longest run in the entire search. |
 
-## What supports the displayed value?
+## What evidence underlies the displayed value?
 
-`flag_evidence` describes the selected value. Other values on the same row can have different levels of support.
+`flag_evidence` describes the selected value. Other values on the same row can have different quality assessments.
 
 | Value | Condition | Interpretation |
 |---|---|---|
-| `SUPPORTED_CALL` | `DISEASE_GAP` with `disease_count_once=1`, or `NATIVE_GAP` with `count_once=1` | Included in the corresponding support count. Check attribution and measurement class separately. |
+| `QC_PASS` | `SPECIFIED_GAP` with `specified_count_once=1`, or `NATIVE_GAP` with `count_once=1` | The measurement passed the relevant quality checks. Check attribution and measurement class separately. |
 | `REVIEW_ONLY` | Either of those two gap sources with its corresponding inclusion flag set to 0 | Measured between flanks. Check why the value was held for review or excluded as a duplicate. |
 | `DIAGNOSTIC` | A source in groups 2–5 | A value retained for technical inspection. It has no diagnostic significance. |
 | `SCREEN_ONLY` | `PROJECTED` or `SCREEN` | The sequence contains the run. Its assignment to the candidate locus remains uncertain. |

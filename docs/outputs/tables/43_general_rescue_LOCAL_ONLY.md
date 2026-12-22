@@ -16,13 +16,13 @@ Columns follow the file order, starting at 1. Examples are independent values. I
 | 6 | `target_region_id` | Identifier within the source catalog. HD_HTT identifies an interval and carries no diagnostic interpretation. | `HD_HTT` |
 | 7 | `strand` | Orientation of the selected genomic alignment. A minus sign calls for the reverse complement of the forward reference motif. Transcript orientation may differ. | `-` |
 | 8 | `raw_unit` | Complete repeat unit used for general counting in the original FASTQ orientation. | `CTG` |
-| 9 | `decision` | General call status. STANDARD_SUPPORT and SHORT_SUPPORT indicate technical support using standard or short flanks. REVIEW requires inspection. UNRESOLVED means neither flank test established the interval. | `SHORT_SUPPORT` |
-| 10 | `count_once` | Set to 1 for the representative supported general call after deduplication. Zero can mean insufficient support or duplicate suppression. Report generation also checks conflicting rows at one target. | `1` |
+| 9 | `decision` | General call status. STANDARD_SUPPORT and SHORT_SUPPORT indicate that the measurement passed quality checks using standard or short flanks. REVIEW requires inspection. UNRESOLVED means neither flank test established the interval. | `SHORT_SUPPORT` |
+| 10 | `count_once` | Set to 1 for the representative general call that passed quality checks after deduplication. Zero can indicate failed checks or a suppressed duplicate. Report generation also checks conflicting rows at one target. | `1` |
 | 11 | `trial_status` | Result of the initial 20/18 bp recheck limited to selected weak-flank cases. PAIR20_18 supplies a provisional value. NOT_TARGETED means ineligible. See short20_status for the later check of all unresolved candidates. | `PAIR20_18` |
 | 12 | `terminal_side` | Side rechecked at an alignment end when the block supplied fewer than 25 bp on one side. UPSTREAM means lower reference coordinates, DOWNSTREAM higher coordinates and NONE no terminal recheck. | `UPSTREAM` |
 | 13 | `unresolved_reason` | Principal reason the short-flank test failed in an unresolved call. WIDE_ONE_WEAK means one 25 bp flank matched poorly. Other decisions carry NOT_UNRESOLVED. | `WIDE_ONE_WEAK` |
 | 14 | `block_geometry` | Position of the target relative to the alignment block. SPLICE_EDGE indicates insufficient flanking sequence at an internal splice boundary. SUFFICIENT means at least 25 bp on each side. | `SPLICE_EDGE` |
-| 15 | `short20_status` | Result of the general 20/18 bp recheck. DIAGNOSTIC_ONLY indicates a provisional count that passed the conflict checks. This step cannot confer support. | `DIAGNOSTIC_ONLY` |
+| 15 | `short20_status` | Result of the general 20/18 bp recheck. DIAGNOSTIC_ONLY indicates a provisional count that passed the conflict checks. This step leaves the original quality assessment unchanged. | `DIAGNOSTIC_ONLY` |
 | 16 | `short20_start` | Inclusive read start of the gap located identically by both 20 and 18 bp flanks. | `100` |
 | 17 | `short20_end` | Exclusive read end of the gap located identically by both 20 and 18 bp flanks. | `232` |
 | 18 | `short20_n` | Provisional longest general count using 20 and 18 bp flanks. Counts of at least two copies are retained, including results with warnings. | `44` |

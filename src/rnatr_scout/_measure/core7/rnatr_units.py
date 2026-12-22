@@ -230,6 +230,11 @@ def populate(db,calls,profiles,include_all,core,counts):
                 counts['SKIP_DIFFERENT_MOTIF']+=1
                 continue
             sub={k:r[k] for k in ID+BOUNDS+META}
+            # Retain the native alignment ratio with its own unique caller ID.
+            purity=r.get('purity') or '.'
+            if purity!='.' and not 0 <= float(purity) <= 1:
+                raise ValueError('Invalid native caller purity')
+            sub['caller_purity']=purity
             db.execute('INSERT INTO events VALUES(?,?,?)',
                        (r['read_id'],r['caller_record_id'],json.dumps([sub,unit,mode],separators=(',',':'))))
     if len(pairs)>1:

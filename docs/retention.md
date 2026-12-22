@@ -13,7 +13,7 @@ Each shard directory holds independent, byte-identical copies of three compresse
 
 Within the same run and shard, use `run_id`, `sample_id` and `read_id` as the common key.
 
-1. Add `evidence_id` to distinguish general measurement candidates. The same four columns link to `disease_measurements.tsv.gz`. Keep general and disease-specific repeat counts separate.
+1. Add `evidence_id` to distinguish general measurement candidates. The same four columns link to `specified_motif_measurements.tsv.gz`. Keep the general count (`run_units`) separate from the longest uninterrupted repeat count for the specified motif (`specified_repeat_count`).
 2. Add `projection_id` to the common key to join measurements to projections. Each measurement row has one matching projection.
 3. Match the common key and join `best_alignment_id` in the projection table to `alignment_id` in the alignment table. Several projections can point to the same alignment.
 4. To inspect all alignments for one read, select the common key and distinguish records by `alignment_id`. Count each measurement only once. Secondary and supplementary records belong to the same read.

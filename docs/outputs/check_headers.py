@@ -66,11 +66,25 @@ def main():
             continue
         root = check_path(root.expanduser().absolute())
         shards, full = report_shards(root) if kind == "report" else ([], False)
+        if kind == "report":
+            qc = check_path(root / "QC.json")
+            manifest = json.loads(qc.read_text(encoding="utf-8")) if qc.is_file() else {}
         checked = 0
         for name, cols in fields.items():
             group, rel = name.split("/", 1)
             if group != kind or (rel.startswith("measurements/") and not full):
                 continue
+            if (kind == "report" and rel.endswith(("repeat_measurements.tsv.gz",
+                                                     "repeat_measurements_LOCAL_ONLY.tsv.gz"))):
+                if manifest.get("version") in {"0.6.1.dev4", "0.6.1.dev5", "0.6.1.dev6"}:
+                    cols = cols[:58]
+                elif manifest.get("version") == "0.6.1.dev7":
+                    cols = cols[:70]
+                elif manifest.get("version") == "0.6.1.dev8":
+                    cols = cols[:76]
+            if kind == "report" and rel.endswith("/flanks_LOCAL_ONLY.tsv.gz") and manifest.get(
+                    "version") in {f"0.6.1.dev{i}" for i in range(1, 9)} | {"0.6.0"}:
+                cols = cols[:204]
             if kind == "report" and rel in ("raw_repeats.tsv.gz", "additional_repeats.tsv.gz"):
                 cols = [c for c in cols if c != "shard"]
                 if len(shards) > 1:
@@ -84,6 +98,35 @@ def main():
                 for p in paths:
                     header(p, cols)
                     checked += 1
+        if kind == "report":
+            path = check_path(root / "repeat_count_review20.tsv.gz")
+            if "structure" in manifest or manifest.get("version") == "0.6.1.dev2":
+                folder = check_path(root / "structure")
+                schema = check_path(Path(__file__).with_name("structure_headers.tsv"))
+                columns = {}
+                with schema.open(encoding="utf-8", newline="") as f:
+                    for r in csv.DictReader(f, delimiter="\t"):
+                        filename = r["file"]
+                        if Path(filename).name != filename:
+                            raise ValueError("Invalid structure table name")
+                        columns.setdefault(filename, []).append(r["field"])
+                # The dev6 structure annotations follow the original 39 columns.
+                if manifest.get("version") in {"0.6.1.dev2", "0.6.1.dev3", "0.6.1.dev4", "0.6.1.dev5"}:
+                    fields6 = columns["read_structure.tsv"]
+                    columns["read_structure.tsv"] = fields6[:fields6.index("tx_strand")]
+                elif manifest.get("version") in {"0.6.1.dev6", "0.6.1.dev7"}:
+                    columns["read_structure.tsv"] = columns["read_structure.tsv"][:49]
+                elif manifest.get("version") == "0.6.1.dev8":
+                    columns["read_structure.tsv"] = columns["read_structure.tsv"][:55]
+                for filename, names in columns.items():
+                    header(folder / filename, names)
+                    checked += 1
+            if path.exists() or path.name in manifest.get("files", {}) or "review20" in manifest:
+                header(path, ("run_id sample_id read_id evidence_id primary_id gene strand "
+                              "specified_motif specified_read_unit prior_decision prior_count_once "
+                              "prior_n prior_runs result candidate_pairs possible_starts possible_ends "
+                              "start end units runs action review_count_once").split())
+                checked += 1
         if not checked:
             raise ValueError(f"Missing dictionary entries for {kind}")
         print(f"PASS {kind}: {checked} TSV headers only")

@@ -18,9 +18,9 @@ Columns follow the file order, starting at 1. Examples are independent values. I
 | 8 | `raw_unit` | Complete repeat unit used for general counting in the original FASTQ orientation. | `CTG` |
 | 9 | `sizing_status` | Original sizing label. LOWER_BOUND_RIGHT_CENSORED indicates incomplete observation on the right. Remeasurement retains this label. | `LOWER_BOUND_RIGHT_CENSORED` |
 | 10 | `measurement_class` | Upstream sizing category. EXACT_SPAN gives POINT. Any sizing label containing LOWER_BOUND gives LOWER_BOUND. Other labels give OTHER. Endpoint checks preserve this category. | `LOWER_BOUND` |
-| 11 | `decision` | General call status. STANDARD_SUPPORT and SHORT_SUPPORT indicate technical support using standard or short flanks. REVIEW requires inspection. UNRESOLVED means neither flank test established the interval. | `SHORT_SUPPORT` |
-| 12 | `run_units` | Largest number of consecutive complete copies between the selected flanks. Zero means no complete unit was found. A dot means no count was assigned. Check decision for support. | `44` |
+| 11 | `decision` | General call status. PASS_STANDARD and PASS_SHORT indicate that the measurement passed quality checks using standard or short flanks. REVIEW requires inspection. UNRESOLVED means neither flank test established the interval. | `PASS_SHORT` |
+| 12 | `run_units` | Largest number of consecutive complete copies between the selected flanks. Zero means no complete unit was found. A dot means no count was assigned. Check decision for the quality assessment. | `44` |
 | 13 | `run_positions` | All longest intervals inside the flanks. With a 3 bp motif, the example represents two tied runs of eight units each. Keep the two counts separate. | `100-124;130-154` |
-| 14 | `closed_n` | Longest count in a representative supported row passing the additional endpoint checks. Lower-bound measurements can pass this check. | `44` |
+| 14 | `closed_n` | Longest count in a representative row that passed both the general quality checks and the additional endpoint checks. Lower-bound measurements can pass this check. | `44` |
 | 15 | `closed_status` | BOTH_ENDS_SEEN requires a unique run of at least two units, unchanged after extension and across all paired flank widths, with one readable noncontinuing unit length on each side. SCALE_CONFLICT indicates disagreement across widths. | `BOTH_ENDS_SEEN` |
 | 16 | `gap_kind` | PURE means the longest run fills the entire gap. PARTIAL_OR_INTERRUPTED indicates partial units or interruptions. | `PURE` |

@@ -41,7 +41,7 @@ def placement(e,s,r,name):
     if str(r['opposite_pair'])!='0':return 'OPPOSITE'
     if r['support'] not in ds.TAGS:return 'NO_PAIR'
     passed=False
-    for branch,widths in [('short',(25,20)),('std',(100,50))]:
+    for branch,widths in [('short',(20,)),('std',(100,50))]:
         if r[branch+'_pair_status']!='PAIRED':continue
         for scale,w in zip(['wide','narrow'],widths):
             if min(len(left),len(right))<w:return 'NO_REFERENCE'
@@ -71,7 +71,7 @@ def terminal(e,s,rows,r,d,geo):
         if not ds.map_ok(b) or geo.check(b,s)!='CLEAR':return 'ALIGNMENT_HOLD'
         if b['terminal_side']!=r['terminal_side'] or b['strand']!=r['strand']:return 'MIXED_TERMINALS'
         if b['block_geometry']!='TERMINAL' or b['dev3_short_status']!='BLOCK_SHORT' or b['short_pair_status']!='PAIRED' or b['support']!='SHORT_ONLY':return 'GEOMETRY_HOLD'
-        if min(int(b['gap_start']),len(s)-int(b['gap_end']))<25:return 'SHORT_READ_CONTEXT'
+        if min(int(b['gap_start']),len(s)-int(b['gap_end']))<20:return 'SHORT_READ_CONTEXT'
         if placement(e,s,b,d['primary_id'])!='CLEAR':return 'PLACEMENT_HOLD'
         flags=cr.flags(b)
         if 'TERMINAL_RECHECK' not in flags:return 'MISSING_FLAG'

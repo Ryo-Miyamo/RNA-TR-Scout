@@ -9,7 +9,7 @@ Columns follow the file order, starting at 1. Examples are independent values. I
 | No. | Column | Definition and conditions | Example |
 |---:|---|---|---|
 | 1 | `sample_id` | Sample identifier. Include run_id when comparing samples with the same name across runs. | `S01` |
-| 2 | `gene` | Gene symbol linked to the disease panel entry or its comparator. A dot indicates that no gene was assigned. | `HTT` |
+| 2 | `gene` | Gene symbol linked to the panel entry or its comparator. A dot indicates that no gene was assigned. | `HTT` |
 | 3 | `target_source` | Catalog defining this target. Use together with target_region_id. | `STRchive` |
 | 4 | `target_region_id` | Identifier within the source catalog. HD_HTT identifies an interval and carries no diagnostic interpretation. | `HD_HTT` |
 | 5 | `target_chrom` | Reference chromosome for the registered interval on GRCh38. | `chr4` |
@@ -17,10 +17,10 @@ Columns follow the file order, starting at 1. Examples are independent values. I
 | 7 | `target_end` | First excluded reference position. In the example, the interval spans 3,074,933 minus 3,074,876, or 57 bp. | `3074933` |
 | 8 | `motif_ref_forward` | Unit used for general counting, written on the forward reference strand. For a reverse alignment, CTG in the read becomes CAG here. | `CAG` |
 | 9 | `read_id` | Identifier from the original FASTQ header. Use the run and sample identifiers with it when combining results. | `R001` |
-| 10 | `decision` | General call status. STANDARD_SUPPORT and SHORT_SUPPORT indicate technical support using standard or short flanks. REVIEW requires inspection. UNRESOLVED means neither flank test established the interval. | `SHORT_SUPPORT` |
-| 11 | `review_copy` | A value of 1 marks a supported observation also listed for inspection. Count its evidence_id only once. | `1` |
+| 10 | `decision` | General call status. STANDARD_SUPPORT and SHORT_SUPPORT indicate that the measurement passed quality checks using standard or short flanks. REVIEW requires inspection. UNRESOLVED means neither flank test established the interval. | `SHORT_SUPPORT` |
+| 11 | `review_copy` | A value of 1 marks an observation that passed quality checks and is also listed for inspection. Count its evidence_id only once. | `1` |
 | 12 | `measurement_class` | Upstream sizing category. EXACT_SPAN gives POINT. Any sizing label containing LOWER_BOUND gives LOWER_BOUND. Other labels give OTHER. Endpoint checks preserve this category. | `LOWER_BOUND` |
-| 13 | `run_units` | Largest number of consecutive complete copies between the selected flanks. Zero means no complete unit was found. A dot means no count was assigned. Check decision for support. | `44` |
+| 13 | `run_units` | Largest number of consecutive complete copies between the selected flanks. Zero means no complete unit was found. A dot means no count was assigned. Check decision for the quality assessment. | `44` |
 | 14 | `extended_units` | Count after extending the unique longest run in both directions by consecutive complete units. This diagnostic count leaves run_units unchanged. | `45` |
 | 15 | `screen_units` | Longest run in the general search. The search starts in the original tract for single motifs or the full candidate window for interrupted motifs and follows complete copies at the edges. A value may be available without a flank pair. | `44` |
 | 16 | `projected_units` | Longest run among those sharing at least one base with the projected target. The count includes the entire run, including copies outside the projection. | `44` |
@@ -45,13 +45,13 @@ Columns follow the file order, starting at 1. Examples are independent values. I
 | 35 | `screen_runs` | All longest runs in the general search, expressed as zero-based intervals with exclusive ends. | `100-232` |
 | 36 | `projected_runs` | All longest runs overlapping the projection. Each interval includes the entire run, including bases outside the projection. | `100-232` |
 | 37 | `position_flag` | Comparison of the overall and projection-overlapping maxima. AGREE means both searches select the same unique interval. Flank support is evaluated separately. | `AGREE` |
-| 38 | `needs_position_review` | Set to 1 for every position_flag except AGREE and NO_COMPLETE_UNIT, including ties and runs outside the projection. A zero alone does not establish support. | `1` |
-| 39 | `catalog_consistent_only` | Set to 1 for a PRIMARY row under review solely for catalog overlap when the harmonized count and all longest positions agree before extension and all rows in the group are measurable without a terminal recheck. This flag alone does not grant support. | `1` |
+| 38 | `needs_position_review` | Set to 1 for every position_flag except AGREE and NO_COMPLETE_UNIT, including ties and runs outside the projection. A zero alone cannot establish that the call passed quality checks. | `1` |
+| 39 | `catalog_consistent_only` | Set to 1 for a PRIMARY row under review solely for catalog overlap when the harmonized count and all longest positions agree before extension and all rows in the group are measurable without a terminal recheck. This flag alone cannot establish that the call passed quality checks. | `1` |
 | 40 | `strand` | Orientation of the selected genomic alignment. A minus sign calls for the reverse complement of the forward reference motif. Transcript orientation may differ. | `-` |
 | 41 | `raw_unit` | Complete repeat unit used for general counting in the original FASTQ orientation. | `CTG` |
 | 42 | `unit_basis` | How the starting phase was chosen. REFERENCE_ROTATION indicates a rotation to match the start of a pure, whole-copy reference array. CALLER_ROTATION retains the upstream phase. | `REFERENCE_ROTATION` |
 | 43 | `canonical_motif` | Lexicographically first sequence among all rotations of the motif and its reverse complement. This groups equivalent motifs. The actual counted sequence is raw_unit. | `AGC` |
-| 44 | `count_once` | Set to 1 for the representative supported general call after deduplication. Zero can mean insufficient support or duplicate suppression. Report generation also checks conflicting rows at one target. | `1` |
+| 44 | `count_once` | Set to 1 for the representative general call that passed quality checks after deduplication. Zero can indicate failed checks or a suppressed duplicate. Report generation also checks conflicting rows at one target. | `1` |
 | 45 | `support` | Flank-pair result before final adjudication. Distinguishes standard only, short only, both, conflicting boundaries, conflicting runs and neither. Read decision for the final status. | `SHORT_ONLY` |
 | 46 | `sizing_status` | Original sizing label. LOWER_BOUND_RIGHT_CENSORED indicates incomplete observation on the right. Remeasurement retains this label. | `LOWER_BOUND_RIGHT_CENSORED` |
 | 47 | `interval_kind` | CONTIGUOUS means the longest run fills the gap. PARTIAL_OR_INTERRUPTED allows partial units or interruptions. NO_UNIT means no complete copy. | `CONTIGUOUS` |
@@ -67,24 +67,24 @@ Columns follow the file order, starting at 1. Examples are independent values. I
 | 57 | `flank_end` | Legacy fixed-marker end. Use gap_end for the current general interval. | `.` |
 | 58 | `terminal_side` | Side rechecked at an alignment end when the block supplied fewer than 25 bp on one side. UPSTREAM means lower reference coordinates, DOWNSTREAM higher coordinates and NONE no terminal recheck. | `UPSTREAM` |
 | 59 | `projection_relation` | Relation of the unique longest run in the gap to the projection. CONTAINS covers the entire projection, PARTIAL overlaps part of it and DISJOINT shares no bases. TIED indicates multiple maxima. | `CONTAINS` |
-| 60 | `attribution` | General run assessment. UNIQUE_INSIDE requires one longest run of at least two copies, the same positions at both flank lengths and no complete continuation beyond the gap. The disease table uses a different definition. | `UNIQUE_INSIDE` |
+| 60 | `attribution` | General run assessment. UNIQUE_INSIDE requires one longest run of at least two copies, the same positions at both flank lengths and no complete continuation beyond the gap. The specified-motif table uses a different definition. | `UNIQUE_INSIDE` |
 | 61 | `rival_class` | RIVAL_FLANK_PAIR indicates another plausible pair of flanks and a repeat outside the selected gap. RIVAL_LOWER_IDENTITY indicates a match under a more permissive check. NONE means no rival detected or no test. | `RIVAL_FLANK_PAIR` |
 | 62 | `std_pair_status` | For the standard flank test (100 and 50 bp), PAIRED means both widths placed the two flanks, each boundary differed by at most 2 bp between widths and both gaps contained only unambiguous bases. | `PAIRED` |
 | 63 | `short_pair_status` | For the short flank test (25 and 20 bp), PAIRED means both widths placed the two flanks, each boundary differed by at most 2 bp between widths and both gaps contained only unambiguous bases. | `PAIRED` |
 | 64 | `block_geometry` | Position of the target relative to the alignment block. SPLICE_EDGE indicates insufficient flanking sequence at an internal splice boundary. SUFFICIENT means at least 25 bp on each side. | `SPLICE_EDGE` |
-| 65 | `best_alignment_class` | Type of alignment selected for the projection. General technical support requires primary. | `primary` |
-| 66 | `best_mapq` | Mapping quality of the selected alignment. General support requires a value from 20 through 254. This score does not quantify repeat count accuracy. | `60` |
+| 65 | `best_alignment_class` | Type of alignment selected for the projection. General measurements require primary to pass quality checks. | `primary` |
+| 66 | `best_mapq` | Mapping quality of the selected alignment. Passing the general quality checks requires a value from 20 through 254. This score does not quantify repeat count accuracy. | `60` |
 | 67 | `weak_seed` | Set to 1 if any maximum across motif rotations extends outside the original window with fewer than two complete in-phase copies in the initial search interval. | `1` |
 | 68 | `phase_disjoint` | Set to 1 if a different rotation gives a unique longest run sharing no bases with the original unique maximum. | `1` |
 | 69 | `phase_range_ge2` | Set to 1 if the largest and smallest longest-run counts across motif rotations differ by at least two copies. | `1` |
 | 70 | `phase_review_changed` | Set to 1 if rotating the motif changes whether the run position requires review. | `1` |
 | 71 | `profile_role` | Legacy general measurement label, currently GENERAL. See catalog_role for the role of the entry. | `GENERAL` |
-| 72 | `htt_cag_units` | Retired HTT-specific count. For disease-specific counting use disease_n in the disease measurements table. | `.` |
-| 73 | `htt_cag_runs` | Retired HTT-specific positions. For current disease-specific coordinates use disease_runs. | `.` |
+| 72 | `htt_cag_units` | Retired HTT-specific count. Use specified_repeat_count in specified_motif_measurements.tsv.gz for the longest uninterrupted repeat count. | `.` |
+| 73 | `htt_cag_runs` | Retired HTT-specific positions. Use specified_runs in the merged report for all tied positions. | `.` |
 | 74 | `htt_comparison` | Retired HTT-specific comparison label. For current comparisons see profile_pair and profile_pair_extended. | `NOT_PAIRED` |
 | 75 | `catalog_role` | PRIMARY denotes the panel entry selected for comparison and REFERENCE a panel entry without a designated alternative. NESTED, COVERS and IDENTICAL describe the alternative interval relative to the panel entry. OTHER denotes other targets. | `PRIMARY` |
-| 76 | `catalog_base` | Identifier of the corresponding disease panel entry for this target or comparator. A dot indicates no matching entry. | `HD_HTT` |
-| 77 | `profile_read_unit` | Disease-specific motif shared by the panel entry and comparator, in read orientation. It can differ from raw_unit. | `CTG` |
+| 76 | `catalog_base` | Identifier of the corresponding panel entry for this target or comparator. A dot indicates no matching entry. | `HD_HTT` |
+| 77 | `profile_read_unit` | Motif shared by the panel entry and comparator, in read orientation. It can differ from raw_unit. | `CTG` |
 | 78 | `profile_bounded_n` | Longest count using the harmonized unit within the flanks of each catalog entry. | `44` |
 | 79 | `profile_bounded_runs` | All longest intervals using the harmonized unit within each entry’s flanks. | `100-232` |
 | 80 | `profile_extended_n` | Longest count after extending every run of the harmonized motif beyond the gap wherever complete copies continue. | `45` |

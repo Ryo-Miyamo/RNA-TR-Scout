@@ -42,7 +42,7 @@
     },
     "caller_native_v041": {
       "relative_path": "src/rnatr_scout/general_caller/native_v0.4.1/rnatr_general_repeat_caller_ref_v0.4.1.py",
-      "sha256": "d5a2e0545afa5d97026c3a6ac0be6bc355e87f4c130bc512b0b3bf9a5bf32351"
+      "sha256": "4f7dc25b0f9e3767ca86a5b582e9036cf59da6061ea5b442d89afb88efbecdb4"
     },
     "caller_runid_adapter": {
       "relative_path": "scripts/rnatr_stage15a_native_v041_runid_adapter_v0.2.1.py",

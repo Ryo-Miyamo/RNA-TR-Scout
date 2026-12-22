@@ -13,10 +13,10 @@ Columns follow the file order, starting at 1. Examples are independent values. I
 | 3 | `read_id` | Original read identifier. Join the repeat and junction records using run_id, sample_id, read_id and primary_id together. | `R001` |
 | 4 | `primary_id` | STRchive interval identifier. A gene can have multiple registered intervals. | `DM1_DMPK` |
 | 5 | `gene` | Gene symbol for the registered interval. | `DMPK` |
-| 6 | `disease_motif_tx` | Repeat unit in the direction of transcription, written with T. A period may indicate an unknown orientation. | `CTG` |
-| 7 | `disease_n` | Longest uninterrupted count of complete disease-associated units between the two flanks. A period indicates no measurement. Numeric counts can still fail the splice analysis criteria. | `13` |
-| 8 | `analysis_n` | Value of disease_n if the read–interval pair passes all pair-level checks. A period indicates exclusion. Check pass_joint separately for each junction. | `13` |
-| 9 | `disease_decision` | Disease-specific decision. STANDARD_SUPPORT and SHORT_SUPPORT indicate support using standard and short flanks, respectively. REVIEW requires inspection and UNRESOLVED lacks a usable call. | `SHORT_SUPPORT` |
+| 6 | `specified_motif_tx` | Repeat unit in the direction of transcription, written with T. A period may indicate an unknown orientation. | `CTG` |
+| 7 | `specified_repeat_count` | Longest uninterrupted repeat count. This is the maximum number of consecutive complete copies of the specified motif between the flanks. A period indicates no measurement. Numeric counts can still fail the splice analysis criteria. | `13` |
+| 8 | `analysis_n` | Value of specified_repeat_count if the read–interval pair passes all pair-level checks. A period indicates exclusion. Check pass_joint separately for each junction. | `13` |
+| 9 | `specified_decision` | Quality assessment for the specified motif. PASS_STANDARD and PASS_SHORT indicate that the measurement passed quality checks using standard and short flanks, respectively. REVIEW requires inspection and UNRESOLVED lacks a usable call. | `PASS_SHORT` |
 | 10 | `attribution` | SUPPORTED_OBSERVED passes locus attribution. TERMINAL_PROVISIONAL indicates a provisional read-end result and HELD indicates unresolved attribution. | `SUPPORTED_OBSERVED` |
 | 11 | `projection_id` | Identifier linking a genomic interval to its projection on the original read. | `P001` |
 | 12 | `alignment_id` | Identifier of the alignment selected for this interval in the parent report. | `A001` |

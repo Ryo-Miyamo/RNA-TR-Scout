@@ -58,13 +58,20 @@ class PipelineTest(unittest.TestCase):
         panel = rows(self.out / "panel.tsv")
         self.assertEqual(len(panel), 80)
         self.assertEqual(sum(int(r["read_target_pairs"]) for r in panel), 6)
+        self.assertEqual(sum(int(r["numeric_qc_pass"]) for r in panel), 5)
+        for filename in ("reads.tsv.gz", "junctions.tsv.gz", "candidate_links.tsv"):
+            row = rows(self.out / filename)[0]
+            self.assertFalse(any(k.startswith("disease_") for k in row))
+            self.assertEqual(row["specified_decision"], "PASS_STANDARD")
+            self.assertEqual(row["specified_motif_tx"], "CAG")
+            self.assertTrue(row["specified_repeat_count"].isdigit())
         reads = {r["read_id"]: r for r in rows(self.out / "reads.tsv.gz")}
         self.assertEqual(reads["SYNTHETIC_03"]["strict_skip"], "E1>E3")
         self.assertEqual(reads["SYNTHETIC_04"]["strict_skip"], "E2>E4")
         self.assertEqual(reads["SYNTHETIC_05"]["junction_path"], "E1>I1")
         low = reads["SYNTHETIC_06"]
         self.assertIn("LOW_MAPQ", low["pair_flags"])
-        self.assertEqual((low["disease_n"], low["analysis_n"], low["n_pass"]), ("33", ".", "0"))
+        self.assertEqual((low["specified_repeat_count"], low["analysis_n"], low["n_pass"]), ("33", ".", "0"))
         comp = {(r["donor_exon"], r["acceptor_exon"], r["analysis_n"]): r
                 for r in rows(self.out / "skip_by_repeat.tsv")}
         both = comp["1", "3", "42"]
@@ -118,7 +125,7 @@ class PipelineTest(unittest.TestCase):
 
     def test_inconsistent_measurement_even_in_archive(self):
         self.rewrite("measurements", lambda data: data[0].update(disease_n="21"))
-        self.reject("Invalid supported count")
+        self.reject("Invalid repeat count for a QC pass")
 
     def test_target_id_conflict(self):
         self.rewrite("calls", lambda data: data[0].update(target_region_id="SCA2_ATXN2"))
@@ -129,6 +136,32 @@ class PipelineTest(unittest.TestCase):
         self.reject("calls differs from QC", archive=False)
         self.rewrite("measurements", lambda data: data.reverse())
         self.reject("Measurement file differs from QC", archive=False)
+
+    def test_current_short_flank_measurement(self):
+        measured = self.report / "specified_motif_measurements.tsv.gz"
+        data = [{("specified_repeat_count" if k == "disease_n" else k.replace("disease_", "specified_")):
+                 ("PASS_SHORT" if v == "STANDARD_SUPPORT" else v) for k,v in row.items()}
+                for row in rows(self.measured)]
+        digest = demo._write_table(measured, data)
+        path = self.report / "QC.json"
+        qc = json.loads(path.read_bytes())
+        qc["files"] = {measured.name: dict(sha256=digest, bytes=measured.stat().st_size)}
+        qc["source"]["inputs"] = [qc["source"]["inputs"]]
+        path.write_text(json.dumps(qc))
+        self.execute()
+        read = rows(self.out / "reads.tsv.gz")[0]
+        self.assertEqual(read["specified_decision"], "PASS_SHORT")
+        self.assertEqual(read["analysis_n"], data[0]["specified_repeat_count"])
+
+    def test_legacy_lower_bound_stays_excluded(self):
+        self.rewrite("measurements", lambda data: data[0].update(measurement_class="LOWER_BOUND"))
+        qc = self.execute(archive=True)
+        read = rows(self.out / "reads.tsv.gz")[0]
+        self.assertEqual(read["specified_class"], read["measurement_class"])
+        self.assertEqual(read["specified_basis"], "LEGACY_MEASUREMENT_CLASS")
+        self.assertEqual(read["analysis_n"], ".")
+        self.assertEqual(qc["pairs"]["observed_point"], 4)
+        self.assertEqual(qc["pairs"]["with_pass_link"], 4)
 
     def test_incomplete_report(self):
         qc = self.report / "QC.json"

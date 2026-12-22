@@ -30,12 +30,13 @@ def run(root,out,workers,expected=None,run_sample=None):
     model=Annotation(resources['gencode50.panel.gtf.gz'],resources['catalog80.tsv'])
     ip.require(len(model.catalog)==80 and sum(bool(model.exons(t)) for t in model.catalog)==77,
                'Reference coverage mismatch')
-    ms=ip.measures(paths,model.catalog)
+    ms=ip.measures(paths,model.catalog,q)
     if run_sample is not None:
         ip.require({key[:2] for key in ms}=={run_sample},'ENCSR307SHM run/sample mismatch')
     if mode=='RC2_LINKS':
-        ip.require(q['views']['disease']==len(ms) and q['views']['disease_counted']==sum(
-            int(x['disease_count_once']) for x in ms.values()),'Disease totals differ from report')
+        group='specified' if ip.SPECIFIED in q['files'] else 'disease'
+        ip.require(q['views'][group]==len(ms) and q['views'][group+'_counted']==sum(
+            int(x['specified_count_once']) for x in ms.values()),'Panel totals differ from report')
     qc=dict(version=VERSION,source=mode,input_sha256=hashes,shards=len(jobs),
             min_anchor=8,min_mapq=20,panel_size=80,assembly='GRCh38',gencode='50',
             fixture=bool(q.get('fixture')),script_sha256={f.name:ip.sha(f) for f in

@@ -44,7 +44,7 @@ Columns follow the file order, starting at 1. Examples are independent values. I
 | 34 | `raw_tract_start` | Measured start on the original read. Add read_start in this table to the window start. | `497` |
 | 35 | `raw_tract_end` | Measured end on the original read. Add read_end in this table to the window start. | `530` |
 | 36 | `caller_version` | Name and version of the core repeat caller. The software package has a separate version. | `rnatr_general_repeat_caller_ref_v0.4.1` |
-| 37 | `call_status` | Core assessment. PASS requires a total motif_path_bp of at least three times the primary motif length and purity of at least 0.55. Otherwise the result is LOW_CONFIDENCE. | `PASS` |
+| 37 | `call_status` | Core assessment. PASS requires a total motif_path_bp of at least three times the primary motif length. Otherwise the result is LOW_CONFIDENCE. | `PASS` |
 | 38 | `canonical_motif` | Lexicographically smallest rotation of the shortest repeat unit or its reverse complement. The read may start at a different phase. | `AGC` |
 | 39 | `oriented_motif` | Motif in the orientation and phase selected for the read. | `CAG` |
 | 40 | `motif_source` | Motif source. CATALOG indicates a registered motif. DENOVO_CONTEXT and DENOVO_RESIDUAL indicate candidates inferred from surrounding or residual sequence, respectively. | `CATALOG` |

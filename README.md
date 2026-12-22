@@ -2,22 +2,28 @@
 
 **RNA repeat analysis software for long-read RNA sequencing (RNA-seq).** RNA-TR-Scout measures tandem repeats in individual Oxford Nanopore cDNA reads, screens for candidate repeat expansions and links repeat counts to splice junctions on the same read.
 
-[Install](#install) · [Run an analysis](#run-an-analysis) · [Example results](#example-results) · [Output guide](docs/outputs/Quickstart.md) · [Full validation](docs/release/VALIDATION_v0.6.0.md) · [Cite](#cite-rna-tr-scout)
+[Install](#install) · [Run an analysis](#run-an-analysis) · [Dev10 results](#example-results-from-dev10) · [v0.6.0 results](#example-results-from-v060) · [Output guide](docs/outputs/Quickstart.md) · [Full validation](docs/release/VALIDATION_v0.6.0.md) · [Cite](#cite-rna-tr-scout)
+
+**Validation build 0.6.1.dev10** · [Count rules and validation](docs/VALIDATION_DEV10.md) · [Full dev9 comparison](docs/VALIDATION_DEV10.md#full-encsr307shm-comparison) · [Changes](CHANGELOG.md) · [Caller purity and repeat composition](docs/VALIDATION_DEV9.md) · [Boundary review](docs/VALIDATION_DEV8.md)
 
 ## What can I study?
 
 | Research question | Where to start |
 |---|---|
 | How many consecutive copies of a motif does each read contain? | [Repeat measurements](docs/outputs/general.md) use the sequences on both sides of the repeat to locate its boundaries. |
-| Which disease-associated repeats can I measure in my sample? | [Disease panel](docs/outputs/disease.md) covers 80 STRchive intervals and distinguishes point estimates, lower bounds and cases requiring review. |
+| Which predefined motifs can I measure in my sample? | The [specified-motif panel](docs/outputs/disease.md) covers 80 STRchive intervals. Check the final count and interval status separately. |
 | What if the repeat is missing from the catalog? | [Direct FASTQ screening](docs/outputs/multi.md) finds long, uninterrupted repeat tracts even in unmapped reads. Their genomic origin remains unassigned. |
-| Which splice junctions occur on reads with a given repeat count? | [Optional splice analysis](extras/splice/README.md) pairs measurements with upstream and downstream junctions for the disease panel. |
+| Which splice junctions occur on reads with a given repeat count? | [Optional splice analysis](extras/splice/README.md) pairs measurements with upstream and downstream junctions for the specified-motif panel. |
 
-## Example results
+## Example results from dev10
+
+Using the same saved mapping and caller results for 5,312,696 ENCSR307SHM reads, dev10 accepted 1,631,652 of 8,189,502 candidate records (19.92%). The 18,229 additional counts relative to dev9 came from 5,299 left-edge recoveries and 12,930 verified ties. Each previously accepted count retained its value and positions. [Scope and limitations](docs/VALIDATION_DEV10.md#full-encsr307shm-comparison)
+
+## Example results from v0.6.0
 
 **Explore the [80-interval results table](docs/release/ENCSR307SHM_v0.6.0_panel.tsv) without installing the software.** These examples come from the public [ENCODE human brain RNA dataset ENCSR307SHM](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE340067).
 
-| Gene | Motif in transcript | Reads with a candidate | With a numerical count | With technical support | With a qualifying count and splice junction |
+| Gene | Motif in transcript | Reads with a candidate | With a numerical count | Passing v0.6.0 quality criteria | With a qualifying count and splice junction |
 |---|---|---:|---:|---:|---:|
 | HTT | CAG | 17 | 10 | 9 | 4 |
 | ATXN2 | CAG | 82 | 43 | 23 | 18 |
@@ -31,7 +37,7 @@ For **HTT**, four of the nine supported measurements were point estimates and fi
 
 The tested setup uses **Linux x86-64**, Git, Python 3, Mamba or Conda, and network access for the initial resource download. The standard workflow uses GRCh38, GENCODE v50 and a compact catalog derived from TRExplorer and STRchive.
 
-Clone the release with Git. The setup script checks the checkout, creates an isolated environment and installs or verifies the reference and catalog files.
+For the published v0.6.0 release, clone the tagged source. The v0.6.0 example table uses that release. The setup script checks the checkout, creates an isolated environment and installs or verifies the reference and catalog files.
 
 ```bash
 git clone --branch v0.6.0 https://github.com/Ryo-Miyamo/RNA-TR-Scout.git
@@ -48,6 +54,8 @@ rnatr-scout system-info
 ```
 
 For libraries of several million reads, plan for fast local SSD storage and substantial space for intermediate files. The [full run](docs/release/VALIDATION_v0.6.0.md#time-memory-and-disk-space) used a 24-logical-CPU machine with 123 GiB of RAM and reached a sampled workspace size of 171.32 GiB. Allow extra space for inputs, references and mapping. See the [user guide](docs/USER_GUIDE.md) for resource planning and troubleshooting.
+
+For a dev10 Git checkout, run the source setup in its own environment with `--env-prefix "$HOME/.local/share/rnatr-scout/envs/dev10"`. Activate that prefix for the commands below. Create a new report directory for each version.
 
 ## Run an analysis
 
@@ -80,20 +88,22 @@ rnatr-scout run \
 
 ### Read the results
 
-Open **`rnatr_SAMPLE01/report/locus_summary.tsv`** first. General and disease-specific measurements can describe the same read. Summarize each metric separately.
+In dev10, open **`rnatr_SAMPLE01/report/repeat_measurements.tsv.gz`** for one selected motif per candidate. Use `accepted_count_once=1` to summarize accepted counts. For analyses that require a unique measured interval, select `result=POINT`. The 20 bp short-flank and consensus checks run by default.
 
 | File in `report/` | What to look for |
 |---|---|
-| `locus_summary.tsv` | Read counts, supported point estimates and lower bounds by interval and measurement method. |
-| `disease_panel.tsv` | All 80 intervals, including those requiring manual assessment or lacking an eligible candidate. |
-| `supported_repeats.tsv.gz` | General measurements with technical support. Use `disease_measurements.tsv.gz` for disease-specific calls. |
+| `repeat_measurements.tsv.gz` | Accepted counts and runs, reasons for review, boundary flags and [gap composition](docs/VALIDATION_DEV9.md). |
+| `structure/read_structure.tsv` | [Observed and modeled structures](extras/repeat_structure/README.md) for panel loci. |
+| `locus_summary.tsv` | Counts by interval and measurement method. |
+| `specified_motif_panel.tsv` | All 80 intervals, including those requiring manual assessment or lacking an eligible candidate. |
+| `qc_pass_repeats.tsv.gz` | General measurements that passed their quality checks. Use `specified_motif_measurements.tsv.gz` for panel calls. |
 | `long_repeats.tsv` | [Long candidates](docs/outputs/long.md), including those still under review. Check the evidence behind the displayed count. |
 | `review_candidates.tsv.gz` | Reasons for review. Some rows are inspection copies of supported observations. |
 | `additional_repeats.tsv.gz` | Exact FASTQ tracts without a matching displayed run in the long-repeat list. |
 
-**Count uninterrupted copies.** Eight CAG copies followed by one CAA and another eight CAG copies yield a longest CAG run of eight at two positions. A tie triggers review. A lower bound gives the minimum observed count. A missing value (`.`) cannot establish a normal repeat length or absence of expression.
+**Count uninterrupted copies.** Eight CAG copies followed by one CAA and another eight CAG copies yield a longest CAG run of eight at two positions. Dev10 can accept a verified tie once as `TIED_MAXIMA` and records both positions in `accepted_runs`. Use `position_status=UNIQUE` if you need a single position. A verified one-base discrepancy at the left flank can qualify as `LEFT_EDGE_1BP`. Both paths yield `COUNT_ONLY`. A lower bound gives the minimum observed count. A missing value (`.`) cannot establish a normal repeat length or absence of expression.
 
-[Worked examples](docs/outputs/README.md) · [All 53 table definitions](docs/outputs/index.md) · [Column dictionary](docs/outputs/fields.tsv) · [Download the searchable offline guide](https://github.com/Ryo-Miyamo/RNA-TR-Scout/releases/download/v0.6.0/RNA-TR-Scout-v0.6.0-guide.html)
+[Worked examples](docs/outputs/README.md) · [Table definitions](docs/outputs/index.md) · [Column dictionary](docs/outputs/fields.tsv) · [Download the v0.6.0 offline guide](https://github.com/Ryo-Miyamo/RNA-TR-Scout/releases/download/v0.6.0/RNA-TR-Scout-v0.6.0-guide.html)
 
 ### Link repeats to splice junctions
 
@@ -116,11 +126,11 @@ Open `splice_results/review.html` locally. The [splice guide](docs/outputs/splic
 
 ## Scope and limitations
 
-The tested workflow uses Oxford Nanopore cDNA. Direct RNA sequencing, PacBio Iso-Seq and Kinnex are outside the validated setup. Expression, transcript coverage, sequencing errors and mapping ambiguity affect which repeats can be measured. Complex, sequence-variable repeats can remain unresolved. The long-repeat list is a screen for follow-up and includes observations without technical support.
+The tested workflow uses Oxford Nanopore cDNA. Direct RNA sequencing, PacBio Iso-Seq and Kinnex are outside the validated setup. Expression, transcript coverage, sequencing errors and mapping ambiguity affect which repeats can be measured. Complex, sequence-variable repeats can remain unresolved. The long-repeat list is a screen for follow-up and includes observations that require further review.
 
 ## Cite RNA-TR-Scout
 
-If you use RNA-TR-Scout, cite the software and report the version used. The repository's **Cite this repository** menu provides citation formats from [CITATION.cff](CITATION.cff).
+If you use RNA-TR-Scout, cite the software and report the version used. The [citation metadata](CITATION.cff) describes the published v0.6.0 release. For this validation build, include version 0.6.1.dev10 and the commit you used.
 
 > Miyamoto R. RNA-TR-Scout: long-read RNA tandem-repeat evidence caller. Version 0.6.0. 2026. [GitHub release](https://github.com/Ryo-Miyamo/RNA-TR-Scout/releases/tag/v0.6.0).
 

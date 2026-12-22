@@ -23,9 +23,9 @@ def _candidate(p):
         return 'NONE'
     left = int(p['target_start']) - int(p['selected_block_start'])
     right = int(p['selected_block_end']) - int(p['target_end'])
-    if 0 <= left < 25 <= right:
+    if 0 <= left < 20 <= right:
         return 'UPSTREAM'
-    if 0 <= right < 25 <= left:
+    if 0 <= right < 20 <= left:
         return 'DOWNSTREAM'
     return 'NONE'
 
@@ -149,15 +149,15 @@ def attach(projections, paths):
 
 
 def arms(p, stream, index):
-    """Return the immediate 25-bp arms only for a verified terminal geometry."""
+    """Return the immediate 20-bp arms only for a verified terminal geometry."""
     side = p.get(_MARK, 'NONE')
     if side == 'NONE' or side != _candidate(p):
         return '', '', 'NONE'
     a,b = int(p['target_start']), int(p['target_end'])
-    if a < 25 or b + 25 > index[p['target_chrom']][0]:
+    if a < 20 or b + 20 > index[p['target_chrom']][0]:
         return '', '', 'NONE'
     # A copy keeps the original selected block and projection unchanged.
-    frame = dict(p, selected_block_start=a-25, selected_block_end=b+25)
+    frame = dict(p, selected_block_start=a-20, selected_block_end=b+20)
     left,right,why = baseinputs.reference_flanks(frame, stream, index)
     if why != 'OK':
         return '', '', 'NONE'

@@ -78,19 +78,19 @@ def render(dest,qc,panel,sites,contrasts,choices):
     hg = source == 'MATCHED_QC' and qc.get('upstream_scope','').startswith(
         'RESEARCH_TEST_ONLY: HG002 targeted 1,596-read')
     if hg:
-        title = 'HG002 · Validation subset of 1,596 reads from selected disease-associated loci'
+        title = 'HG002 · Validation subset of 1,596 reads from selected panel loci'
     p = qc['pairs']
     targets = [dict(zip(PANEL,r)) for r in panel if r[5]]
     targets.sort(key=locus)
     cards = [('Read–interval pairs',p['read_target_pairs']),
-             ('Eligible repeat counts',p['aligned_point']),
+             ('Eligible repeat counts',p['aligned_point'] + p['aligned_count_only']),
              ('Pairs with a qualifying junction',p['with_pass_link']),
              ('Pairs with exon skipping',p['with_pass_skip'])]
     stats = ''.join(f'<div><b>{n:,}</b>{esc(label)}</div>' for label,n in cards)
     opts = ''.join(f'<option value="{esc(t["primary_id"])}">{esc(locus(t))}</option>' for t in targets)
-    grid = table(['Gene','Motif','All pairs','Supported','Eligible','Linked','Skipping','Unannotated junction','Unannotated site','No CIGAR N'],
+    grid = table(['Gene','Motif','All pairs','Passed primary QC','Eligible points','Eligible consensus counts','Linked','Skipping','Unannotated junction','Unannotated site','No CIGAR N'],
                  [(r['primary_id'], [locus(r)]+[r[k] for k in (
-                    'motif_tx','read_target_pairs','numeric_supported','aligned_point','with_pass_link',
+                    'motif_tx','read_target_pairs','numeric_qc_pass','aligned_point','aligned_count_only','with_pass_link',
                     'with_pass_skip','with_pass_unregistered','with_pass_new_site','no_N')]) for r in targets])
     sides = table(['Gene','Linked','Upstream only','Downstream only','Both sides'],
                   [(r['primary_id'], [locus(r),r['with_pass_link'],r['with_pass_upstream_only'],
@@ -155,10 +155,11 @@ def render(dest,qc,panel,sites,contrasts,choices):
 <p class="muted">Observations at the same coordinates may come from the same molecule. Consider amplification and alignment errors.</p>
 <details><summary>Show annotated junctions</summary>{known}</details></article>
 <article id="more"><h2>5. Comparison criteria</h2><ul>
-<li>Use the longest uninterrupted run of the disease-associated motif. Require technical support, checks at both ends, locus attribution and a POINT estimate. The detailed tables retain lower bounds and unresolved observations.</li>
+<li>Count consecutive complete copies in the longest uninterrupted run of the specified motif. Eligible point estimates pass repeat QC, checks at both ends and locus attribution.</li>
+<li>Starting with v0.6.1.dev4, a consensus count can qualify when all candidate intervals agree on the run and it has one position inside the aligned block containing the target. The precise interval remains unresolved. These counts require MAPQ of at least 20 and are listed separately from point estimates.</li>
 <li>Use the primary alignment selected for the repeat with MAPQ ≥ {qc['min_mapq']} and below 255. Exclude alignments with supplementary alignment tags, suspected chimerism, duplicates or other quality flags. A reference skip overlapping the repeat interval also excludes the pair.</li>
 <li>Require at least {qc['min_anchor']} consecutive M or = bases on each side of the junction. M may include mismatches. Coordinates refer to boundaries between bases. On the negative strand, the donor has the larger coordinate.</li>
-<li>Each CIGAR N denotes a candidate junction. If the read skips the repeat-containing exon, it cannot provide a paired count for that repeat. The analysis covers only reads in the original disease measurement table.</li>
+<li>Each CIGAR N denotes a candidate junction. If the read skips the repeat-containing exon, it cannot provide a paired count for that repeat. The analysis covers only reads in the panel measurement table.</li>
 </ul><details><summary>Reference transcripts</summary>{sources}</details></article>
 <small>Research use only · Filters apply to tables only · See QC.json for input and output verification</small>
 </main><script>{JS}</script></body></html>"""

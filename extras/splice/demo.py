@@ -2,7 +2,7 @@
 
 No read sequence, patient data or real measurements are included.
 The minimal input tables exercise joins and junction annotation only.
-The counts and support flags are fixtures, not results of running the caller.
+The synthetic counts and QC flags exercise the historical RC1 input format.
 """
 import argparse
 import csv
